@@ -1,0 +1,106 @@
+---
+name: graphic-poster-craft
+description: Design and produce high-impact graphic posters with intentional design language, emotional resonance, strong visual hierarchy, expressive typography, and tactile surface craft. Use whenever the user asks to design, art-direct, code, or critique any graphic poster, event flyer, brand campaign visual, album poster, menu board, exhibition print, or promotional graphic series.
+---
+
+# Graphic Poster Craft
+
+Create graphic posters that register in a single passing glance by uniting one clear message, deliberate emotional tone, disciplined visual hierarchy, culturally authentic typography, and tactile materiality.
+
+## When to Use
+
+- The user wants to design or code a graphic poster, flyer, promotional graphic, or poster series for a brand, event, product, or creative project.
+- The user needs art direction on poster style, color emotion, typography pairing, or layout structure before building.
+- The user wants to upgrade a flat, cluttered, or generic layout into a print-ready or social-ready poster with authentic craft.
+
+## Core Philosophy
+
+A poster is not a brochure, a webpage, or an AI collage. Its defining constraint is **speed and clarity of communication**: viewers decide whether to look in under one second. Distill the brief down to one dominant visual hook, one primary headline, and one clear action, keeping total readable copy under 50 to 75 words (excluding fine print).
+
+Embrace **restraint (*Kanso*)** and **active negative space (*Ma* — 間)**: reserve 30–45% of the canvas as quiet breathing space. Great posters feel effortless because every non-essential decoration has been ruthlessly deleted.
+
+## Steps
+
+1. **Lock the Message and Emotional Target**
+
+   Extract three anchors before touching layout or styling:
+
+   - **Core Message**: One idea stated in 2 to 6 words for the headline.
+   - **Emotional Register**: The exact feeling the viewer should experience first (for example: quiet Tokyo culinary craft, electric urgency, engineered precision, or gallery stillness).
+   - **Viewing Context**: Distance and format (`3:4` social/print poster at `1080x1440`, `9:16` story at `1080x1920`, or `A3/A4` print at 300 DPI).
+
+2. **Route to the Matching Domain Playbook & Style**
+
+   Load the domain playbook that matches the brief (progressive disclosure — read only the one you need):
+
+   - **K-Pop / Y2K Scrapbook / Punk Zine / Multi-Photo Collage:** [references/playbooks/kpop-zine-collage.md](./references/playbooks/kpop-zine-collage.md) + [references/collage-and-zine-fx.md](./references/collage-and-zine-fx.md) (prep multi-photo folders with `node scripts/prepare-collage.mjs <dir>`)
+   - **Food, Beverage, Cafe, & Restaurant:** [references/playbooks/food-and-beverage.md](./references/playbooks/food-and-beverage.md)
+   - **Commercial Ads, Hardware Launches, & Local Service Shops:** [references/playbooks/commercial-ads-and-product.md](./references/playbooks/commercial-ads-and-product.md)
+   - **Music, Concerts, Club Nights, & Cinema:** [references/playbooks/music-events-and-cinema.md](./references/playbooks/music-events-and-cinema.md)
+   - **Art Galleries, Museums, & Exhibitions:** [references/playbooks/culture-and-exhibitions.md](./references/playbooks/culture-and-exhibitions.md)
+
+   Also consult [references/styles-and-emotion.md](./references/styles-and-emotion.md) and commit to one cohesive visual direction. Do not mix unrelated trends in the same composition.
+
+3. **Build Visual Hierarchy, Modular Grid, and Active Negative Space**
+
+   Consult [references/composition-and-print.md](./references/composition-and-print.md) and [references/techniques-and-layout.md](./references/techniques-and-layout.md) to pick one of the 8 proven composition archetypes and anchor elements to an explicit Swiss/editorial modular grid (prefer asymmetric balance, optical margin alignment, and flush-left alignment over centered clutter) across three distinct tiers:
+
+   - **Primary Entry Point (60% visual weight)**: One dominant focal element—either a strong photograph, a sculptural oversized letterform, or (when no photo exists) a single clean 3D hero object.
+   - **Secondary Context (25% visual weight)**: Supporting subtitle, date, venue, or price framed with clear spatial separation and generous negative space.
+   - **Tertiary Details (15% visual weight)**: Fine print, hours, address, or handles anchored cleanly to grid margins.
+
+4. **Select Culturally & Emotionally Authentic Typography and Color**
+
+   - **Mandatory Font Audit**: Consult [references/typography-and-font-selection.md](./references/typography-and-font-selection.md) before picking any font. Match the typeface's cultural and domain voice to the subject (e.g., `Shippori Mincho` + `Zen Kaku Gothic New` for Japanese culinary/editorial—never quirky Western bakery serifs like `Fraunces` or gratuitous developer monospace on fine dining/restaurants). Limit to **2 font families max**.
+   - Consult [references/code-recipes.md](./references/code-recipes.md) for curated palettes and tactile CSS/SVG recipes.
+   - Lead with a disciplined 2 to 3 color system with high figure-ground contrast rather than muddy midtones or rainbow gradients.
+
+5. **Add Purposeful Materiality (Zero Decorative Filler, Zero Synthetic Images)**
+
+   Counter flat digital sterility with **restraint**:
+
+   - **Strictly No Synthetic Images**: Never generate AI/synthetic hero images. Every poster must use **either real user-provided photographs/assets** (analyzed via `scripts/analyze-reference.mjs` and optionally cut out with `rembg`) **or 100% pure procedural code** (editorial SVG, Canvas, or Three.js 3D PBR).
+   - Consult [references/pipeline-architecture.md](./references/pipeline-architecture.md) to choose between **User Reference-Image Mode** (let a real photo breathe—never surround a real photo with gimmicky floating 3D rings or shards) and **Pure-Code Hero Mode** (editorial SVG or Three.js `RoomEnvironment` + `MeshPhysicalMaterial` when a sculptural 3D object is the sole hero).
+   - Consult [references/textures-filters-lighting.md](./references/textures-filters-lighting.md) for ink-honest paper stocks, risograph overprint, SVG film grading (`<feColorMatrix>`), 3-layer realistic shadows, ambient light wrap, and chiaroscuro light pools.
+   - Consult [references/blur-and-distortion-fx.md](./references/blur-and-distortion-fx.md) for directional motion blur, RGB chromatic aberration, liquify/heat-wave displacement, Pro-Mist highlight bloom, selective depth-of-field blur, fluted glass refraction, pixel-stretch smears, and glitch slices.
+   - Consult [references/3d-typography-craft.md](./references/3d-typography-craft.md) whenever crafting 3D metallic, liquid-chrome, inflated Y2K, or glass display headlines (always use a high-contrast studio horizon reflection map and per-letter kinetic stagger—never bland uniform gray 3D text).
+   - Start from [resources/poster-template.html](./resources/poster-template.html) for a clean 2.5D Depth Sandwich.
+   - Use subtle, authentic materiality (fine paper/film grain, honest hairline rules, quiet tonal vignette) rather than noisy overlays.
+
+6. **Run the Pro Critique & Glanceability Audit**
+
+   Export at 2× resolution plus a 20% thumbnail preview using [scripts/export-poster.mjs](./scripts/export-poster.mjs) (`node scripts/export-poster.mjs poster.html`), then visually inspect both PNGs against every gate:
+
+   - **Spatial Placement & Non-Collision Check**: Verify that the primary headline, hero face/silhouette, inset frames, and supporting text sit in distinct, deliberate zones—no inset star, badge, or lyric strip should awkwardly crowd the hero's face or collide with the headline.
+   - **Portrait Clarity Check**: Keep real human portraits crisp and natural—never over-bloom faces or blow out skin highlights with heavy screen-glow filters.
+   - **Purpose vs. Decoration Test**: Question every graphic element (rings, badges, stickers, borders, shapes). If removing it makes the poster cleaner without hurting the message, **delete it**.
+   - **Negative Space (*Ma*) Check**: Does at least 30–45% of the canvas breathe quietly around the focal point?
+   - **Font Cultural Fit & Kerning Check**: Do the fonts genuinely belong to this industry/culture? Are headlines optically tightened with zero awkward gaps?
+   - **Squint / 20% Thumbnail Test**: Inspect the `.thumb.png` output. The main headline and hero silhouette must register in under one second.
+   - **Contrast & Word Count Check**: High-contrast legibility on every line, under 50–75 words total.
+
+7. **Continuous Self-Enhancement Loop**
+
+   Whenever a visual audit or user critique reveals a craft flaw in a generated poster (for example: wrong font voice, over-bloomed portraits, colliding text/image zones, flat 3D reflections, or unnecessary clutter):
+
+   - Fix the poster and re-verify the 2× PNG and 20% thumbnail.
+   - Immediately distill the root cause into a durable rule inside the matching guide (`references/typography-and-font-selection.md`, `references/blur-and-distortion-fx.md`, `references/3d-typography-craft.md`, `references/playbooks/`, or `SKILL.md` Gotchas) so the skill continuously improves and never repeats the same mistake.
+
+## Examples
+
+Showcase reference implementations live in `examples/`:
+
+- [01-filipino-food-menu.html](./examples/01-filipino-food-menu.html) — Filipino Culinary Risograph & Masking (Photo-Masked Display Type, BiRefNet 2.5D Dish Cutouts, Torn-Paper Split & Woven Paper Textures)
+- [02-monolith-architecture-exhibition.html](./examples/02-monolith-architecture-exhibition.html) — Brutalist Architecture & Real Fluted Glass Refraction (BiRefNet 2.5D Interlock, Canvas Cylindrical Glass Lens + Prism Dispersion & Swiss Museum Grid)
+- [03-pulse-live-tour.html](./examples/03-pulse-live-tour.html) — Zero-Image 3D Liquid-Chrome Electronic Tour (Three.js PBR Sculpture & 3D Typography, Canvas Slit-Scan Backdrop & Swiss Nightlife Grid)
+- [04-m3-analog-camera-ad.html](./examples/04-m3-analog-camera-ad.html) — Swiss Industrial Hardware Launch Ad (BiRefNet Vintage Camera Cutout, 3-Layer Studio Grounding & Technical Blueprint Callouts)
+
+## Gotchas
+
+- **Template Cloning (Same Skeleton, Different Colors)**: Unless the user explicitly asks for a matching billboarding series, NEVER reuse the previous poster's layout skeleton, element positions, or motif stack. Change the composition archetype, paper stock, typography voice, and framing devices so every poster feels genuinely original.
+- **Horror Vacui (Fear of Empty Space)**: Filling quiet margins with floating 3D rings, particles, dashed circles, tilted stickers, or filler shapes makes a poster look immediately amateur/AI-generated. Protect negative space fiercely.
+- **Additive Clutter Creep (Prune Before Adding)**: Across multi-turn revisions, never keep piling new 3D props and micro-stickers on top of old ones. Cap 3D props at **1–2 directly story-relevant hero objects** (plus optional 3D headline) and prune lower-value shapes whenever you add a stronger focal element so the layout stays clean, breathable, and intentionally arranged.
+- **Gimmicky 3D Over Photography**: Never slap procedural 3D shapes or glowing orbs behind a real photograph. Photography demands honest editorial restraint.
+- **Wrong Font Voice**: Putting quirky indie-cafe serifs (`Fraunces`) or tech monospace (`IBM Plex Mono`) on cultural/culinary/luxury subjects ruins credibility instantly. Always check [references/typography-and-font-selection.md](./references/typography-and-font-selection.md).
+- **Information Overload**: Cramming paragraphs, multiple competing offers, and extra badges destroys poster impact. Move long details to a link or QR code.
+- **Equal-Weight Hierarchy**: Making the headline, subtitle, and details similar sizes gives the eye nowhere to land. Push scale ratios aggressively (3x to 6x between display and body).
