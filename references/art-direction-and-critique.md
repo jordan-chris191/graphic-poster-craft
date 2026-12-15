@@ -51,3 +51,15 @@ Before shipping any poster, score the rendered **2× PNG** AND **20% Thumbnail**
 | **8** | **Spatial Balance & Subtraction** | Negative space breathes; zero additive clutter creep; zero accidental element collisions. | Crowded corners, 4+ competing 3D toys, or text kissing edges. |
 | **9** | **Portrait / Subject Clarity** | Human faces and hero products stay crisp and natural; bloom/glitter strictly masked off skin. | Over-bloomed glowing faces or glitter specks landing on skin. |
 | **10** | **Technical & Print Hygiene** | `scripts/audit-poster.mjs` passes with 0 errors; crisp 2× retina export (`2160×2880`); pre-press bleed ready when needed. | Clipped descenders, broken images, or unverified HTML. |
+
+---
+
+## 4. Anti-AI-Slop & Anti-SaaS-Trope Prohibition
+
+Print and social posters must read like **authentic graphic design** (Photoshop / Illustrator / InDesign), NEVER like a dark-mode Tailwind SaaS landing page screenshot or clumsy Photoshop composite. Strictly eliminate these tells before shipping:
+
+- **No Glowing "Live Status Dots":** Never place a glowing cyan/green pulse dot (`●`) next to a city name, date, or kicker on a poster. Use plain typographic alignment and spacing instead.
+- **No Web UI Buttons or Boxed Arrow Icons:** Posters are not clickable web pages. Replace web pill buttons (`[ MESSAGE US [->] ]`) with bold typographic closing lockups, editorial rules, or physical print stamps/coupons.
+- **No SaaS `01 / 02 / 03` Feature Columns or Corny HUD Pills:** Avoid numbered 3-column landing-page feature rows (`01 ... 02 ... 03 ...`), generic `SYS.QA // 100% VERIFIED` cyber-jargon pills, and glowing circuit-trace node backgrounds. Use clean hairline index strips or pure editorial typography.
+- **No Redundant or Lighting-Mismatched Cutouts:** Never slap a flatly lit studio cutout (e.g., a loose GPU shot under white studio softboxes) on top of a moody dark-lit scene that already contains that hardware. Only composite cutouts when their **key-light direction, shadow hardness, color temperature, and narrative role** genuinely belong to the same physical world.
+- **No Generic AI Copywriting Clichés:** Replace hollow hype headlines (*"Built to Dominate"*, *"Elevate Your Experience"*, *"Unleash the Future"*) with concrete, direct commercial clarity (*"Custom Gaming PCs"*, *"Hand-Pulled Ramen"*, *"Same-Day Fold & Press"*).
