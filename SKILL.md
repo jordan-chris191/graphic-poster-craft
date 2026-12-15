@@ -21,13 +21,14 @@ Embrace **restraint (*Kanso*)** and **active negative space (*Ma* — 間)**: re
 
 ## Steps
 
-1. **Lock the Message and Emotional Target**
+1. **Lock the Concept, Visual Metaphor, and Spatial Blueprint**
 
-   Extract three anchors before touching layout or styling:
+   Consult [references/art-direction-and-critique.md](./references/art-direction-and-critique.md) and extract four senior anchors before touching code:
 
    - **Core Message**: One idea stated in 2 to 6 words for the headline.
-   - **Emotional Register**: The exact feeling the viewer should experience first (for example: quiet Tokyo culinary craft, electric urgency, engineered precision, or gallery stillness).
-   - **Viewing Context**: Distance and format (`3:4` social/print poster at `1080x1440`, `9:16` story at `1080x1920`, or `A3/A4` print at 300 DPI).
+   - **Visual Hook / Metaphor**: One memorable graphic mechanism (material interruption, typographic photo-masking, scale inversion, chiaroscuro *Ma*, or kinetic 3D sculpture).
+   - **Emotional Register**: The exact feeling the viewer should experience first (quiet culinary craft, architectural stillness, electric urgency, or precision engineering).
+   - **Viewing Context**: Distance and format (`3:4` social/print at `1080x1440`, `9:16` story at `1080x1920`, `1:1` square, `16:9` banner, or `--bleed` pre-press 300 DPI sheet).
 
 2. **Route to the Matching Domain Playbook & Style**
 
@@ -49,11 +50,11 @@ Embrace **restraint (*Kanso*)** and **active negative space (*Ma* — 間)**: re
    - **Secondary Context (25% visual weight)**: Supporting subtitle, date, venue, or price framed with clear spatial separation and generous negative space.
    - **Tertiary Details (15% visual weight)**: Fine print, hours, address, or handles anchored cleanly to grid margins.
 
-4. **Select Culturally & Emotionally Authentic Typography and Color**
+4. **Select Culturally Authentic Typography, OKLCH Color, and Photo Grading**
 
-   - **Mandatory Font Audit**: Consult [references/typography-and-font-selection.md](./references/typography-and-font-selection.md) before picking any font. Match the typeface's cultural and domain voice to the subject (e.g., `Shippori Mincho` + `Zen Kaku Gothic New` for Japanese culinary/editorial—never quirky Western bakery serifs like `Fraunces` or gratuitous developer monospace on fine dining/restaurants). Limit to **2 font families max**.
+   - **Mandatory Font Audit**: Consult [references/typography-and-font-selection.md](./references/typography-and-font-selection.md) before picking any font. Match the typeface's cultural and domain voice to the subject, lock to an `8px` baseline grid and modular scale, shape clean rags (`text-wrap: balance`, zero orphan words, zero em dashes `—`), and limit to **2 font families max**.
+   - **Color Science & Multi-Photo Harmonization**: Consult [references/color-and-grading.md](./references/color-and-grading.md) for `oklch()` perceptual color balance (60-30-10), unified SVG `<feColorMatrix>` film-stock LUTs across multi-photo compositions, matte black lift, and CMYK spot-ink awareness.
    - Consult [references/code-recipes.md](./references/code-recipes.md) for curated palettes and tactile CSS/SVG recipes.
-   - Lead with a disciplined 2 to 3 color system with high figure-ground contrast rather than muddy midtones or rainbow gradients.
 
 5. **Add Purposeful Materiality (Zero Decorative Filler, Zero Synthetic Images)**
 
@@ -67,17 +68,13 @@ Embrace **restraint (*Kanso*)** and **active negative space (*Ma* — 間)**: re
    - Start from [resources/poster-template.html](./resources/poster-template.html) for a clean 2.5D Depth Sandwich.
    - Use subtle, authentic materiality (fine paper/film grain, honest hairline rules, quiet tonal vignette) rather than noisy overlays.
 
-6. **Run the Pro Critique & Glanceability Audit**
+6. **Run the Automated Senior QA Linter, 10-Point Jury Audit, and Production Export**
 
-   Export at 2× resolution plus a 20% thumbnail preview using [scripts/export-poster.mjs](./scripts/export-poster.mjs) (`node scripts/export-poster.mjs poster.html`), then visually inspect both PNGs against every gate:
+   Run the automated layout & contrast linter first, then export at 2× DPI + 20% thumbnail (plus optional `--bleed` pre-press sheet or multi-format campaign pack):
 
-   - **Spatial Placement & Non-Collision Check**: Verify that the primary headline, hero face/silhouette, inset frames, and supporting text sit in distinct, deliberate zones—no inset star, badge, or lyric strip should awkwardly crowd the hero's face or collide with the headline.
-   - **Portrait Clarity Check**: Keep real human portraits crisp and natural—never over-bloom faces or blow out skin highlights with heavy screen-glow filters.
-   - **Purpose vs. Decoration Test**: Question every graphic element (rings, badges, stickers, borders, shapes). If removing it makes the poster cleaner without hurting the message, **delete it**.
-   - **Negative Space (*Ma*) Check**: Does at least 30–45% of the canvas breathe quietly around the focal point?
-   - **Font Cultural Fit & Kerning Check**: Do the fonts genuinely belong to this industry/culture? Are headlines optically tightened with zero awkward gaps?
-   - **Squint / 20% Thumbnail Test**: Inspect the `.thumb.png` output. The main headline and hero silhouette must register in under one second.
-   - **Contrast & Word Count Check**: High-contrast legibility on every line, under 50–75 words total.
+   - **Automated Pre-Flight Audit:** Run `node scripts/audit-poster.mjs poster.html` to verify decoded images, loaded webfonts, word count, display-to-body scale ratio (`>= 3.0×`), `tabular-nums`, zero em dashes, zero edge clipping, zero text collisions, rendered pixel WCAG contrast, and CMYK Pantone spot-ink advisories.
+   - **2× Retina, Pre-Press & Campaign Export:** Run `node scripts/export-poster.mjs poster.html` (add `--bleed` for 3mm bleed, crop marks, registration bullseyes, and CMYK calibration swatches), or `node scripts/export-campaign.mjs poster.html` for a 4-format (`3:4`, `9:16`, `1:1`, `16:9`) campaign suite.
+   - **10-Point Senior Jury Visual Review:** Visually inspect BOTH the 2× PNG and `.thumb.png` against the 10-point scorecard in [references/art-direction-and-critique.md](./references/art-direction-and-critique.md) (Concept, 1-Second Glanceability, Scale Contrast, Micro-Typography, Color Harmony, Photo Cohesion, Tactile Craft, Spatial Balance, Portrait Clarity, Print Hygiene). Any criterion under `8.5/10` triggers a focused polish pass.
 
 7. **Continuous Self-Enhancement Loop**
 

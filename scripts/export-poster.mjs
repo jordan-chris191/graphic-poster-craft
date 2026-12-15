@@ -8,7 +8,7 @@
  *   2. A 20% thumbnail PNG (<name>.thumb.png) for the Glanceability Test
  *
  * Usage:
- *   node scripts/export-poster.mjs <input.html> [--out output.png] [--scale 2] [--no-thumb] [--browser /path/to/chrome]
+ *   node scripts/export-poster.mjs <input.html> [--out output.png] [--scale 2] [--no-thumb] [--bleed] [--browser /path/to/chrome]
  */
 
 import { spawn } from 'node:child_process';
@@ -17,12 +17,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 function parseArgs(argv) {
-  const args = { input: null, out: null, scale: 2, thumb: true, browser: process.env.CHROME_PATH || null };
+  const args = { input: null, out: null, scale: 2, thumb: true, bleed: false, browser: process.env.CHROME_PATH || null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--out' || a === '-o') args.out = argv[++i];
     else if (a === '--scale') args.scale = Number(argv[++i]);
     else if (a === '--no-thumb') args.thumb = false;
+    else if (a === '--bleed') args.bleed = true;
     else if (a === '--browser') args.browser = argv[++i];
     else if (!a.startsWith('-') && !args.input) args.input = a;
   }
@@ -263,6 +264,117 @@ async function exportPoster() {
       });
       fs.writeFileSync(thumbPath, Buffer.from(thumbShot.data, 'base64'));
       console.log(`Exported 20% thumbnail -> ${thumbPath}`);
+    }
+
+    if (args.bleed) {
+      // Pre-Press Print Sheet: 3mm bleed extension + 36px slug with corner crop marks, registration targets & CMYK strip
+      const bleedPx = 18; // 3mm at 1x -> 36px at 2x
+      const slugPx = 56;
+      const sheetW = finalBox.width + slugPx * 2;
+      const sheetH = finalBox.height + slugPx * 2;
+      const bleedPath = path.join(
+        path.dirname(outPath),
+        `${path.basename(outPath, path.extname(outPath))}.print-bleed.png`
+      );
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: sheetW,
+        height: sheetH,
+        deviceScaleFactor: args.scale,
+        mobile: false,
+      });
+
+      await cdp.send('Runtime.evaluate', {
+        awaitPromise: true,
+        returnByValue: true,
+        expression: `(async () => {
+          const poster = document.querySelector('#poster') || document.body;
+          const bgCol = getComputedStyle(poster).backgroundColor || '#111111';
+          document.body.style.margin = '0';
+          document.body.style.padding = '0';
+          document.body.style.width = '${sheetW}px';
+          document.body.style.height = '${sheetH}px';
+          document.body.style.background = '#FFFFFF';
+          document.body.style.display = 'block';
+          document.body.style.position = 'relative';
+
+          // Center #poster inside the press sheet
+          poster.style.position = 'absolute';
+          poster.style.left = '${slugPx}px';
+          poster.style.top = '${slugPx}px';
+          poster.style.zIndex = '2';
+
+          // Bleed frame extending 3mm behind #poster edges
+          const bleed = document.createElement('div');
+          bleed.style.cssText = 'position:absolute;left:${slugPx - bleedPx}px;top:${slugPx - bleedPx}px;width:${finalBox.width + bleedPx * 2}px;height:${finalBox.height + bleedPx * 2}px;background:' + bgCol + ';z-index:1;';
+          document.body.appendChild(bleed);
+
+          // SVG Pre-Press Crop Marks, Registration Bullseyes & CMYK Calibration Bar
+          const ns = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(ns, 'svg');
+          svg.setAttribute('viewBox', '0 0 ${sheetW} ${sheetH}');
+          svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;';
+          const x0 = ${slugPx}, y0 = ${slugPx}, x1 = ${slugPx + finalBox.width}, y1 = ${slugPx + finalBox.height};
+          const m = 22, gap = 8;
+          const lines = [
+            // Top-left crop
+            [x0, y0 - gap, x0, y0 - gap - m], [x0 - gap, y0, x0 - gap - m, y0],
+            // Top-right crop
+            [x1, y0 - gap, x1, y0 - gap - m], [x1 + gap, y0, x1 + gap + m, y0],
+            // Bottom-left crop
+            [x0, y1 + gap, x0, y1 + gap + m], [x0 - gap, y1, x0 - gap - m, y1],
+            // Bottom-right crop
+            [x1, y1 + gap, x1, y1 + gap + m], [x1 + gap, y1, x1 + gap + m, y1],
+          ];
+          for (const [ax, ay, bx, by] of lines) {
+            const l = document.createElementNS(ns, 'line');
+            l.setAttribute('x1', ax); l.setAttribute('y1', ay);
+            l.setAttribute('x2', bx); l.setAttribute('y2', by);
+            l.setAttribute('stroke', '#000000'); l.setAttribute('stroke-width', '1');
+            svg.appendChild(l);
+          }
+          // Registration bullseyes at top/bottom/left/right midpoints
+          for (const [rx, ry] of [[(x0+x1)/2, y0 - 28], [(x0+x1)/2, y1 + 28], [x0 - 28, (y0+y1)/2], [x1 + 28, (y0+y1)/2]]) {
+            const c = document.createElementNS(ns, 'circle');
+            c.setAttribute('cx', rx); c.setAttribute('cy', ry); c.setAttribute('r', '7');
+            c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#000'); c.setAttribute('stroke-width', '0.9');
+            const h = document.createElementNS(ns, 'line');
+            h.setAttribute('x1', rx - 11); h.setAttribute('y1', ry); h.setAttribute('x2', rx + 11); h.setAttribute('y2', ry);
+            h.setAttribute('stroke', '#000'); h.setAttribute('stroke-width', '0.9');
+            const v = document.createElementNS(ns, 'line');
+            v.setAttribute('x1', rx); v.setAttribute('y1', ry - 11); v.setAttribute('x2', rx); v.setAttribute('y2', ry + 11);
+            v.setAttribute('stroke', '#000'); v.setAttribute('stroke-width', '0.9');
+            svg.append(c, h, v);
+          }
+          // CMYK + Grayscale calibration swatches in bottom slug
+          const swatches = ['#00AEEF', '#EC008C', '#FFF200', '#000000', '#333333', '#666666', '#999999', '#CCCCCC'];
+          swatches.forEach((col, i) => {
+            const r = document.createElementNS(ns, 'rect');
+            r.setAttribute('x', x0 + i * 22); r.setAttribute('y', y1 + 22);
+            r.setAttribute('width', '18'); r.setAttribute('height', '12');
+            r.setAttribute('fill', col); r.setAttribute('stroke', '#000'); r.setAttribute('stroke-width', '0.5');
+            svg.appendChild(r);
+          });
+          // Technical slug stamp (12px clearance from bottom-right crop mark)
+          const label = document.createElementNS(ns, 'text');
+          label.setAttribute('x', x1 - 12); label.setAttribute('y', y1 + 32);
+          label.setAttribute('text-anchor', 'end'); label.setAttribute('font-family', 'monospace');
+          label.setAttribute('font-size', '10'); label.setAttribute('fill', '#111');
+          label.textContent = '${path.basename(inputPath)}  |  TRIM: ${finalBox.width}x${finalBox.height}  |  BLEED: 3MM  |  SCALE: ${args.scale}X';
+          svg.appendChild(label);
+
+          document.body.appendChild(svg);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        })()`,
+      });
+
+      const bleedShot = await cdp.send('Page.captureScreenshot', {
+        format: 'png',
+        fromSurface: true,
+        clip: { x: 0, y: 0, width: sheetW, height: sheetH, scale: 1 },
+      });
+      fs.writeFileSync(bleedPath, Buffer.from(bleedShot.data, 'base64'));
+      console.log(`Exported pre-press print sheet (3mm bleed + crop marks) -> ${bleedPath}`);
     }
   } finally {
     cdp.close();

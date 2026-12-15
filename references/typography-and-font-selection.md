@@ -47,4 +47,27 @@ Reject your font choice immediately if it hits any of these traps:
 - **All-Caps Small Labels (`12px–16px`):** Open tracking to `0.14em–0.22em` and use medium weight (`500–600`) so small uppercase stays crisp.
 - **Display Headlines (`96px+`):** Tighten `line-height` to `0.85–0.98`; use slight negative tracking (`-0.02em` to `-0.04em`) on grotesks, or slight positive tracking (`0.04em` to `0.12em`) on refined all-caps serifs (`Shippori Mincho`, `Cormorant Garamond`).
 - **Flush-Left Alignment:** Default to flush-left ragged-right anchored to a strict vertical gridline (Swiss Style) rather than centering every block by habit.
-- **Tabular Numerals:** Always apply `font-variant-numeric: tabular-nums` on prices (`¥1,180`), hours (`18:00–02:00`), and dates.
+- **Tabular Numerals:** Always apply `font-variant-numeric: tabular-nums` on prices (`¥1,180`, `₱420`), hours (`18:00 TO 02:00`), and dates.
+- **No Em Dashes (`—`):** Avoid em dashes in poster copy—use clean middots (`·`), slashes (`/`), or deliberate spatial hierarchy instead.
+
+---
+
+## 5. Senior Micro-Typography, Baseline Grids, and Kinetic Systems
+
+### A. Modular Type Scale & 8px Baseline Rhythm
+Anchor margins, gutters, and typography onto a disciplined **8px spatial grid** with a `1.414×` (Augmented Fourth) or `1.618×` (Golden Ratio) modular scale:
+- **Monumental Display:** `160px–290px` (cropped, photo-masked, or 2.5D interlocked)
+- **Primary Section / Dish / Sub-Headline:** `38px–74px`
+- **Editorial Subtitle / Pull-Quote:** `24px–40px` (often italic serif contrast)
+- **Utility Metadata / Specs / Dates:** `11px–14px` (uppercase, tracked `0.14em–0.20em`, `tabular-nums`)
+
+### B. Rag Shaping & Orphan Prevention
+- Apply `text-wrap: balance;` on multi-line poster headlines and short editorial descriptions so lines break evenly rather than stranding a single orphan word on the final line.
+- For subheads and taglines, sculpt explicit `<br />` rhythm (`PRECISION<br />IN BRASS.`) so the typographic silhouette reinforces the poster's geometry.
+
+### C. Optical Margin Alignment (Hanging Edges)
+Large curved or diagonal capital glyphs (`O`, `C`, `G`, `A`, `V`, `M`, `T`) visually recede if their bounding box sits strictly flush with smaller body text below. Nudge oversized display blocks `-0.03em` to `-0.05em` left (`margin-left: -0.04em`) so their **optical** left edge aligns razor-straight with the gridline.
+
+### D. Variable & Kinetic Type Craft
+- **Variable Font Axes:** When using variable cuts (`Space Grotesk`, `Plus Jakarta Sans`, `Syne`, `Fraunces`), tune `font-variation-settings` (`"wght"`, `"opsz"`) for crisp large-scale optical contrast.
+- **Typographic Physicality:** Use SVG `<clipPath>` photo-masked letterforms (filling display type with real dish/material texture), split-column offset lockups (`MONO` flush-left / `LITH` right-refracted), or curved `<textPath>` seals (always reversing bottom-arc `sweep-flag="0"` so bottom text reads upright).

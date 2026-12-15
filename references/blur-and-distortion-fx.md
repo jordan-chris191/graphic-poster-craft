@@ -167,3 +167,45 @@ function glitchSlice(ctx, width, height, slices = 8, maxOffset = 26) {
 - **Never Over-Bloom Human Portraits:** Reserve `#promist-bloom` for **3D metallic typography, chrome highlights, and light accents**—never apply heavy screen-bloom directly onto faces or skin tones, which washes out facial detail.
 - **Use intentionally:** Pair *one* hero distortion (e.g., Pro-Mist bloom on 3D chrome, motion blur trail behind a concert hero, or fluted glass over an exhibition title) with **razor-sharp supporting typography** so the poster feels controlled, never accidental.
 - **Avoid stacking everything:** Never apply heavy motion blur + liquify + RGB split + glitch slice all on the same readable headline—viewers must still decode the primary message in under one second at 20% thumbnail scale.
+
+---
+
+## 9. True Radial Lens Chromatic Aberration & Glass Caustics (HTML5 Canvas)
+
+Unlike uniform horizontal RGB offsets, real optical glass lenses stay razor-sharp at the center and exhibit subtle prismatic dispersion strictly toward the outer corners (`r^2` radial falloff):
+
+```js
+/**
+ * Applies physical radial lens chromatic aberration (zero shift at center, crisp prismatic split at corners).
+ */
+function radialLensAberration(ctx, width, height, strength = 6.5) {
+  const src = ctx.getImageData(0, 0, width, height);
+  const out = ctx.createImageData(width, height);
+  const sd = src.data, od = out.data;
+  const cx = width / 2, cy = height / 2;
+  const maxR = Math.hypot(cx, cy);
+
+  for (let y = 0; y < height; y++) {
+    const dy = y - cy;
+    for (let x = 0; x < width; x++) {
+      const dx = x - cx;
+      const normR = Math.hypot(dx, dy) / maxR;
+      const shift = normR * normR * strength;
+      const ux = normR > 0 ? dx / (normR * maxR) : 0;
+      const uy = normR > 0 ? dy / (normR * maxR) : 0;
+
+      const rx = Math.max(0, Math.min(width - 1, Math.round(x + ux * shift)));
+      const ry = Math.max(0, Math.min(height - 1, Math.round(y + uy * shift)));
+      const bx = Math.max(0, Math.min(width - 1, Math.round(x - ux * shift)));
+      const by = Math.max(0, Math.min(height - 1, Math.round(y - uy * shift)));
+
+      const i = (y * width + x) * 4;
+      od[i]     = sd[(ry * width + rx) * 4];       // R outward
+      od[i + 1] = sd[i + 1];                        // G anchored
+      od[i + 2] = sd[(by * width + bx) * 4 + 2];   // B inward
+      od[i + 3] = sd[i + 3];
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+```

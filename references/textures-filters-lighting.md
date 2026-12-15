@@ -142,3 +142,63 @@ For Y2K, pop-zine, collectible, or glossy editorial posters, add physical shine 
 1. **Diagonal Iridescent Foil Sweep (Layer 2 behind subjects + subtle top gloss at `10%–14%` `mix-blend-mode: screen`):** Multi-stop pastel prism bands (lavender, white, pink, mint) angled at `122deg–135deg`.
 2. **Additive Specular Diamond Glints (`mix-blend-mode: screen`):** Anchor 4-point and 45°-rotated starburst glints strictly onto metallic 3D typography, glass lenses, chrome charms, and glossy objects—never over skin or faces.
 3. **Face-Safe Prismatic Glitter Canvas:** Scatter fine micro-glitter specks and tiny curved 4-point diamond twinkles across the background and chrome margins while **explicitly excluding the hero portrait's face & collarbone bounding box** (`inFaceSafeZone(x, y)`) so skin stays crisp and artifact-free.
+
+---
+
+## 5. Physical Print Finishes & Surface Materials (Pure Code)
+
+### A. Letterpress Deboss & Blind Emboss
+Simulate crisp ink pressed physically into heavy cotton stock using tight 1px opposing specular/shadow bevels:
+```css
+/* Recessed letterpress impression into light cotton paper */
+.letterpress-deboss {
+  color: #1D1814;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.72),
+    0 -1px 0 rgba(20, 14, 10, 0.28);
+}
+
+/* Raised blind emboss on warm cream paper */
+.blind-emboss {
+  color: #EDE4D4;
+  text-shadow:
+    -1px -1px 1px rgba(255, 255, 255, 0.85),
+     1.5px 1.5px 2px rgba(32, 24, 16, 0.24);
+}
+```
+
+### B. Metallic Hot-Foil Stamping (Gold / Silver / Copper)
+Combine a multi-stop angled specular gradient clipped to text with fine paper-grain interference so foil looks physically stamped rather than flat yellow:
+```css
+.hot-foil-gold {
+  background: linear-gradient(
+    125deg,
+    #8A6218 0%,
+    #E6BE5A 22%,
+    #FFF3C4 36%,
+    #B88628 52%,
+    #F3D27A 74%,
+    #7B5412 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 248, 220, 0.45)) drop-shadow(0 2px 3px rgba(20, 12, 4, 0.38));
+}
+```
+
+### C. Brushed Anodized Aluminum / Titanium Surface
+Layer fine horizontal micro-striations (`repeating-linear-gradient(90deg, ...)`) over a subtle diagonal tonal gradient for Braun/Leica-style industrial hardware backdrops:
+```css
+.brushed-metal {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(0, 0, 0, 0.03) 1px,
+      transparent 2px,
+      transparent 4px
+    ),
+    linear-gradient(135deg, #D5D8DD 0%, #B8BEC7 42%, #E3E6EB 68%, #9EA5B0 100%);
+}
+```

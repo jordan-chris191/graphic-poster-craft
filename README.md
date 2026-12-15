@@ -82,12 +82,14 @@ graphic-poster-craft/
 │   │   ├── commercial-ads-and-product.md   # Brand ads, hardware launches & service shops
 │   │   ├── music-events-and-cinema.md      # Concerts, club nights, albums & film screenings
 │   │   └── culture-and-exhibitions.md      # Galleries, museums, architecture & book talks
-│   ├── collage-and-zine-fx.md              # Pure-code torn paper, star clips, halftones, Xerox & Y2K FX
+│   ├── art-direction-and-critique.md       # Visual metaphors, eye-path zones & 10-point senior jury scorecard
+│   ├── color-and-grading.md                # OKLCH color harmony, film stock LUTs & CMYK spot-ink gamut rules
+│   ├── collage-and-zine-fx.md              # Pure-code torn paper, smooth SDF outlines, halftones & Y2K FX
 │   ├── styles-and-emotion.md               # 9 distinct poster styles & emotional mappings
 │   ├── techniques-and-layout.md            # 2.5D Depth Sandwich, typography & export rules
-│   ├── typography-and-font-selection.md    # Domain/cultural font pairing & anti-slop guide
-│   ├── textures-filters-lighting.md        # Paper stocks, riso, film grading & 3-layer shadows
-│   ├── blur-and-distortion-fx.md           # Motion blur, RGB split, liquify, Pro-Mist bloom & pixel-stretch
+│   ├── typography-and-font-selection.md    # Cultural font pairing, baseline grids, rag shaping & kinetic type
+│   ├── textures-filters-lighting.md        # Paper stocks, riso, hot-foil, letterpress deboss & 3-layer shadows
+│   ├── blur-and-distortion-fx.md           # Motion blur, radial lens aberration, Canvas fluted glass & slit-scan
 │   ├── 3d-typography-craft.md              # Liquid-chrome reflection maps, per-letter 3D bevels & materials
 │   ├── composition-and-print.md            # 8 archetypes, 60-30-10 color, bleed & campaign sizing
 │   ├── code-recipes.md                     # CSS/SVG/Canvas tactile snippets, fonts & palettes
@@ -95,7 +97,9 @@ graphic-poster-craft/
 ├── resources/
 │   └── poster-template.html                # 6-layer 2.5D starter artboard (1080×1440 / 1080×1920)
 ├── scripts/
-│   ├── export-poster.mjs                   # Zero-dependency GPU WebGL 2× PNG + 20% thumbnail exporter
+│   ├── audit-poster.mjs                    # Automated Senior QA linter (contrast, collisions, scale, fonts, CMYK)
+│   ├── export-poster.mjs                   # Zero-dependency 2× PNG, 20% thumbnail & --bleed pre-press exporter
+│   ├── export-campaign.mjs                 # 1-command multi-format (3:4, 9:16, 1:1, 16:9) campaign exporter
 │   ├── analyze-reference.mjs               # Zero-dependency palette extractor + optional rembg cutout
 │   └── prepare-collage.mjs                 # Multi-photo batch cutout & collage-manifest.json builder
 └── examples/
@@ -127,16 +131,22 @@ Place the folder inside `.agents/skills/graphic-poster-craft` at the root of you
 
 ---
 
-## Exporting Posters at 2× DPI
+## Automated QA, Pre-Press Print & Campaign CLI
 
-`scripts/export-poster.mjs` requires **Node.js 22+** and any local **Chrome, Edge, or Chromium** installation (zero `npm install` needed). It waits for `document.fonts.ready` and image decoding, captures the `#poster` artboard at `2×` retina/print resolution, and generates a `20%` thumbnail (`*.thumb.png`) for the Glanceability Test:
+All scripts require **Node.js 22+** and local **Chrome, Edge, or Chromium** (zero `npm install` needed):
 
 ```bash
-# Export 2160×2880 PNG + 20% thumbnail preview
+# 1. Automated Senior QA Audit (fonts, images, word count, scale ratio, collisions, rendered WCAG contrast, CMYK spot-ink warnings)
+node scripts/audit-poster.mjs examples/01-filipino-food-menu.html
+
+# 2. Export 2160×2880 (2×) PNG + 20% Glanceability Thumbnail
 node scripts/export-poster.mjs examples/01-filipino-food-menu.html
 
-# Custom output path and scale
-node scripts/export-poster.mjs examples/01-filipino-food-menu.html --out out/kusina-menu.png --scale 2 --no-thumb
+# 3. Export Pre-Press Print Sheet (3mm bleed, corner crop marks, registration targets & CMYK calibration strip)
+node scripts/export-poster.mjs examples/04-m3-analog-camera-ad.html --bleed
+
+# 4. Export 4-Format Multi-Aspect Campaign Suite (3:4 feed, 9:16 story, 1:1 square, 16:9 banner)
+node scripts/export-campaign.mjs examples/03-pulse-live-tour.html --out-dir out/pulse-campaign/
 ```
 
 ---
