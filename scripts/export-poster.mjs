@@ -6,151 +6,63 @@
  * waits for document.fonts.ready and image decoding, and exports:
  *   1. A crisp 2x retina/print PNG (e.g., 2160x2880 for a 1080x1440 poster)
  *   2. A 20% thumbnail PNG (<name>.thumb.png) for the Glanceability Test
+ *   3. Optional pre-press bleed sheet PNG (<name>.print-bleed.png) with crop marks
+ *   4. Optional print-ready PDF (<name>.pdf or <name>.bleed.pdf) via Page.printToPDF
  *
  * Usage:
- *   node scripts/export-poster.mjs <input.html> [--out output.png] [--scale 2] [--no-thumb] [--bleed] [--browser /path/to/chrome]
+ *   node scripts/export-poster.mjs <input.html> [--out output.png] [--scale 2] [--no-thumb] [--bleed] [--pdf] [--paper auto|a4|a3|letter] [--browser /path/to/chrome]
  */
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { CDPClient, findBrowser, launchBrowser, waitForPosterReady } from './_cdp.mjs';
+
+const PAPER_SIZES_IN = {
+  a4: { paperWidth: 8.27, paperHeight: 11.69 },
+  a3: { paperWidth: 11.69, paperHeight: 16.54 },
+  letter: { paperWidth: 8.5, paperHeight: 11.0 },
+};
 
 function parseArgs(argv) {
-  const args = { input: null, out: null, scale: 2, thumb: true, bleed: false, browser: process.env.CHROME_PATH || null };
+  const args = {
+    input: null,
+    out: null,
+    scale: 2,
+    thumb: true,
+    bleed: false,
+    pdf: false,
+    paper: 'auto',
+    width: null,
+    height: null,
+    browser: process.env.CHROME_PATH || null,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--out' || a === '-o') args.out = argv[++i];
     else if (a === '--scale') args.scale = Number(argv[++i]);
     else if (a === '--no-thumb') args.thumb = false;
     else if (a === '--bleed') args.bleed = true;
+    else if (a === '--pdf') args.pdf = true;
+    else if (a === '--paper') args.paper = String(argv[++i] || 'auto').toLowerCase();
+    else if (a === '--width') args.width = Number(argv[++i]);
+    else if (a === '--height') args.height = Number(argv[++i]);
     else if (a === '--browser') args.browser = argv[++i];
     else if (!a.startsWith('-') && !args.input) args.input = a;
   }
   return args;
 }
 
-function findBrowser(explicitPath) {
-  if (explicitPath && fs.existsSync(explicitPath)) return explicitPath;
-  const candidates = process.platform === 'win32'
-    ? [
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-      ]
-    : process.platform === 'darwin'
-    ? [
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-        '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      ]
-    : [
-        '/usr/bin/google-chrome',
-        '/usr/bin/chromium',
-        '/usr/bin/chromium-browser',
-        '/usr/bin/microsoft-edge',
-      ];
-  return candidates.find((p) => fs.existsSync(p)) || null;
-}
-
-class CDPClient {
-  constructor(wsUrl) {
-    this.ws = new WebSocket(wsUrl);
-    this.id = 0;
-    this.pending = new Map();
-    this.events = new Map();
-    this.ready = new Promise((resolve, reject) => {
-      this.ws.addEventListener('open', resolve, { once: true });
-      this.ws.addEventListener('error', reject, { once: true });
-    });
-    this.ws.addEventListener('message', (ev) => {
-      const msg = JSON.parse(ev.data);
-      if (msg.id && this.pending.has(msg.id)) {
-        const { resolve, reject } = this.pending.get(msg.id);
-        this.pending.delete(msg.id);
-        if (msg.error) reject(new Error(msg.error.message));
-        else resolve(msg.result);
-      } else if (msg.method && this.events.has(msg.method)) {
-        const listeners = this.events.get(msg.method);
-        for (const fn of listeners) fn(msg.params);
-      }
-    });
-  }
-
-  send(method, params = {}) {
-    const id = ++this.id;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  once(method) {
-    return new Promise((resolve) => {
-      if (!this.events.has(method)) this.events.set(method, []);
-      const arr = this.events.get(method);
-      const handler = (params) => {
-        const idx = arr.indexOf(handler);
-        if (idx >= 0) arr.splice(idx, 1);
-        resolve(params);
-      };
-      arr.push(handler);
-    });
-  }
-
-  close() {
-    this.ws.close();
-  }
-}
-
-async function launchBrowser(browserPath) {
-  const proc = spawn(
-    browserPath,
-    [
-      '--headless=new',
-      '--use-gl=angle',
-      '--enable-webgl',
-      '--ignore-gpu-blocklist',
-      '--allow-file-access-from-files',
-      '--no-sandbox',
-      '--hide-scrollbars',
-      '--remote-debugging-port=0',
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] }
-  );
-
-  const wsEndpoint = await new Promise((resolve, reject) => {
-    let stderr = '';
-    const timer = setTimeout(() => reject(new Error(`Timed out waiting for DevTools URL. Stderr:\n${stderr}`)), 15000);
-    proc.stderr.on('data', (chunk) => {
-      stderr += chunk.toString();
-      const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-      if (match) {
-        clearTimeout(timer);
-        resolve(match[1]);
-      }
-    });
-    proc.on('exit', (code) => {
-      clearTimeout(timer);
-      reject(new Error(`Browser exited early (code ${code}). Stderr:\n${stderr}`));
-    });
-  });
-
-  const urlObj = new URL(wsEndpoint);
-  const targetsRes = await fetch(`http://${urlObj.host}/json/list`);
-  const targets = await targetsRes.json();
-  const pageTarget = targets.find((t) => t.type === 'page');
-  if (!pageTarget) throw new Error('No page target found in headless browser.');
-
-  return { proc, pageWsUrl: pageTarget.webSocketDebuggerUrl };
-}
-
 async function exportPoster() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.input) {
-    console.error('Usage: node export-poster.mjs <input.html> [--out output.png] [--scale 2] [--no-thumb]');
+    console.error(
+      'Usage: node export-poster.mjs <input.html> [--out output.png] [--scale 2] [--no-thumb] [--bleed] [--pdf] [--paper auto|a4|a3|letter]'
+    );
+    process.exit(1);
+  }
+  if (args.paper !== 'auto' && !PAPER_SIZES_IN[args.paper]) {
+    console.error(`Invalid --paper "${args.paper}". Use one of: auto, a4, a3, letter.`);
     process.exit(1);
   }
 
@@ -163,6 +75,7 @@ async function exportPoster() {
   const outPath = args.out
     ? path.resolve(args.out)
     : path.join(path.dirname(inputPath), `${path.basename(inputPath, path.extname(inputPath))}.png`);
+  const outBase = path.join(path.dirname(outPath), path.basename(outPath, path.extname(outPath)));
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
   const browserPath = findBrowser(args.browser);
@@ -181,8 +94,8 @@ async function exportPoster() {
 
     // Initial viewport large enough to avoid clipping while measuring
     await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: 1400,
-      height: 2200,
+      width: args.width || 1400,
+      height: args.height || 2200,
       deviceScaleFactor: 1,
       mobile: false,
     });
@@ -191,21 +104,13 @@ async function exportPoster() {
     await cdp.send('Page.navigate', { url: pathToFileURL(inputPath).href });
     await loadDone;
 
-    // Await fonts, image decode, optional window.__POSTER_READY__ (for Three.js/WebGL), and animation frames
+    await waitForPosterReady(cdp, 12000);
+
+    // Measure #poster artboard
     const measure = await cdp.send('Runtime.evaluate', {
       awaitPromise: true,
       returnByValue: true,
-      expression: `(async () => {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        const imgs = Array.from(document.images || []);
-        await Promise.all(imgs.map((img) => img.decode ? img.decode().catch(() => {}) : Promise.resolve()));
-        if (window.__POSTER_READY__) {
-          await Promise.race([
-            Promise.resolve(window.__POSTER_READY__),
-            new Promise((r) => setTimeout(r, 12000)),
-          ]);
-        }
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expression: `(() => {
         const el = document.querySelector('#poster') || document.body;
         const rect = el.getBoundingClientRect();
         return { x: rect.x, y: rect.y, width: Math.round(rect.width), height: Math.round(rect.height) };
@@ -219,8 +124,8 @@ async function exportPoster() {
 
     // Re-fit viewport cleanly to the exact poster dimensions at target DPI scale
     await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: box.width,
-      height: box.height,
+      width: args.width || box.width,
+      height: args.height || box.height,
       deviceScaleFactor: args.scale,
       mobile: false,
     });
@@ -247,10 +152,7 @@ async function exportPoster() {
     console.log(`Exported ${finalBox.width * args.scale}x${finalBox.height * args.scale} PNG -> ${outPath}`);
 
     if (args.thumb) {
-      const thumbPath = path.join(
-        path.dirname(outPath),
-        `${path.basename(outPath, path.extname(outPath))}.thumb.png`
-      );
+      const thumbPath = `${outBase}.thumb.png`;
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: finalBox.width,
         height: finalBox.height,
@@ -266,16 +168,18 @@ async function exportPoster() {
       console.log(`Exported 20% thumbnail -> ${thumbPath}`);
     }
 
+    let pdfTargetW = finalBox.width;
+    let pdfTargetH = finalBox.height;
+
     if (args.bleed) {
-      // Pre-Press Print Sheet: 3mm bleed extension + 36px slug with corner crop marks, registration targets & CMYK strip
+      // Pre-Press Print Sheet: 3mm bleed extension + 56px slug with corner crop marks, registration targets & CMYK strip
       const bleedPx = 18; // 3mm at 1x -> 36px at 2x
       const slugPx = 56;
       const sheetW = finalBox.width + slugPx * 2;
       const sheetH = finalBox.height + slugPx * 2;
-      const bleedPath = path.join(
-        path.dirname(outPath),
-        `${path.basename(outPath, path.extname(outPath))}.print-bleed.png`
-      );
+      pdfTargetW = sheetW;
+      pdfTargetH = sheetH;
+      const bleedPath = `${outBase}.print-bleed.png`;
 
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: sheetW,
@@ -375,6 +279,106 @@ async function exportPoster() {
       });
       fs.writeFileSync(bleedPath, Buffer.from(bleedShot.data, 'base64'));
       console.log(`Exported pre-press print sheet (3mm bleed + crop marks) -> ${bleedPath}`);
+    }
+
+    if (args.pdf) {
+      const pdfPath = args.bleed ? `${outBase}.bleed.pdf` : `${outBase}.pdf`;
+      const paper =
+        args.paper === 'auto'
+          ? {
+              paperWidth: Number((pdfTargetW / 96).toFixed(4)),
+              paperHeight: Number((pdfTargetH / 96).toFixed(4)),
+            }
+          : PAPER_SIZES_IN[args.paper];
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: pdfTargetW,
+        height: pdfTargetH,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+
+      await cdp.send('Runtime.evaluate', {
+        awaitPromise: true,
+        returnByValue: true,
+        expression: `(async () => {
+          const paperWIn = ${paper.paperWidth};
+          const paperHIn = ${paper.paperHeight};
+          const targetW = ${pdfTargetW};
+          const targetH = ${pdfTargetH};
+          const isBleed = ${args.bleed ? 'true' : 'false'};
+          const isAuto = ${args.paper === 'auto' ? 'true' : 'false'};
+
+          const style = document.createElement('style');
+          style.id = '__export_pdf_style__';
+          style.textContent = \`
+            @page { size: \${paperWIn}in \${paperHIn}in; margin: 0; }
+            html, body {
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: hidden !important;
+              min-height: 0 !important;
+              width: \${paperWIn}in !important;
+              height: \${paperHIn}in !important;
+              display: block !important;
+              position: relative !important;
+            }
+          \`;
+          document.head.appendChild(style);
+
+          if (isBleed) {
+            // Wrap existing press-sheet children so we can pin/scale cleanly inside non-auto paper
+            if (!isAuto) {
+              const paperWPx = paperWIn * 96;
+              const paperHPx = paperHIn * 96;
+              const scale = Math.min(paperWPx / targetW, paperHPx / targetH);
+              const offsetX = Math.max(0, (paperWPx - targetW * scale) / 2);
+              const offsetY = Math.max(0, (paperHPx - targetH * scale) / 2);
+              document.body.style.width = targetW + 'px';
+              document.body.style.height = targetH + 'px';
+              document.body.style.transformOrigin = 'top left';
+              document.body.style.transform = \`translate(\${offsetX}px, \${offsetY}px) scale(\${scale})\`;
+            }
+          } else {
+            const poster = document.querySelector('#poster') || document.body;
+            poster.style.position = 'fixed';
+            poster.style.left = '0px';
+            poster.style.top = '0px';
+            poster.style.margin = '0';
+            if (!isAuto) {
+              const paperWPx = paperWIn * 96;
+              const paperHPx = paperHIn * 96;
+              const scale = Math.min(paperWPx / targetW, paperHPx / targetH);
+              const offsetX = Math.max(0, (paperWPx - targetW * scale) / 2);
+              const offsetY = Math.max(0, (paperHPx - targetH * scale) / 2);
+              poster.style.left = offsetX + 'px';
+              poster.style.top = offsetY + 'px';
+              poster.style.transformOrigin = 'top left';
+              poster.style.transform = \`scale(\${scale})\`;
+            }
+          }
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        })()`,
+      });
+
+      const pdfRes = await cdp.send('Page.printToPDF', {
+        landscape: false,
+        displayHeaderFooter: false,
+        printBackground: true,
+        preferCSSPageSize: true,
+        marginTop: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        marginRight: 0,
+        paperWidth: paper.paperWidth,
+        paperHeight: paper.paperHeight,
+        scale: 1,
+      });
+
+      fs.writeFileSync(pdfPath, Buffer.from(pdfRes.data, 'base64'));
+      console.log(
+        `Exported PDF (${paper.paperWidth}x${paper.paperHeight}in, paper=${args.paper}${args.bleed ? ', bleed' : ''}) -> ${pdfPath}`
+      );
     }
   } finally {
     cdp.close();

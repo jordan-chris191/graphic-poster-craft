@@ -7,24 +7,32 @@
  *   1. Asset & webfont load integrity (broken images, system-font fallbacks)
  *   2. Copy discipline (50-75 word cap, forbidden em dashes, tabular-nums on prices/hours)
  *   3. Typography hierarchy (display-to-body ratio >= 3.0x, single-word orphan line wraps)
- *   4. Spatial hygiene (text clipping outside #poster, overlapping text blocks)
+ *   4. Spatial hygiene (text clipping outside #poster, overlapping text blocks, 9:16 Story safe zones)
  *   5. Rendered pixel WCAG luminance contrast behind visible text elements
  *   6. CMYK print gamut / Pantone spot-ink advisories for hyper-saturated sRGB neons
+ *   7. Anti-AI-slop checks (>2 font families, glowing inline status dots near header copy)
  *
  * Usage:
- *   node scripts/audit-poster.mjs <input.html> [--json] [--strict] [--browser /path/to/chrome]
+ *   node scripts/audit-poster.mjs <input.html> [--format 3:4|4:5|9:16|1:1|16:9] [--json] [--strict] [--browser /path/to/chrome]
  */
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { CDPClient, findBrowser, FORMAT_MAP, launchBrowser, waitForPosterReady } from './_cdp.mjs';
 
 function parseArgs(argv) {
-  const args = { input: null, json: false, strict: false, browser: process.env.CHROME_PATH || null };
+  const args = {
+    input: null,
+    format: null,
+    json: false,
+    strict: false,
+    browser: process.env.CHROME_PATH || null,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--json') args.json = true;
+    if (a === '--format') args.format = argv[++i];
+    else if (a === '--json') args.json = true;
     else if (a === '--strict') args.strict = true;
     else if (a === '--browser') args.browser = argv[++i];
     else if (!a.startsWith('-') && !args.input) args.input = a;
@@ -32,102 +40,14 @@ function parseArgs(argv) {
   return args;
 }
 
-function findBrowser(explicitPath) {
-  if (explicitPath && fs.existsSync(explicitPath)) return explicitPath;
-  const candidates = process.platform === 'win32'
-    ? [
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-      ]
-    : process.platform === 'darwin'
-    ? [
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-        '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      ]
-    : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'];
-  return candidates.find((p) => fs.existsSync(p)) || null;
-}
-
-class CDPClient {
-  constructor(wsUrl) {
-    this.ws = new WebSocket(wsUrl);
-    this.id = 0;
-    this.pending = new Map();
-    this.events = new Map();
-    this.ready = new Promise((resolve, reject) => {
-      this.ws.addEventListener('open', resolve, { once: true });
-      this.ws.addEventListener('error', reject, { once: true });
-    });
-    this.ws.addEventListener('message', (ev) => {
-      const msg = JSON.parse(ev.data);
-      if (msg.id && this.pending.has(msg.id)) {
-        const { resolve, reject } = this.pending.get(msg.id);
-        this.pending.delete(msg.id);
-        if (msg.error) reject(new Error(msg.error.message));
-        else resolve(msg.result);
-      } else if (msg.method && this.events.has(msg.method)) {
-        for (const fn of [...this.events.get(msg.method)]) fn(msg.params);
-      }
-    });
-  }
-  send(method, params = {}) {
-    const id = ++this.id;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify({ id, method, params }));
-    });
-  }
-  once(method) {
-    return new Promise((resolve) => {
-      if (!this.events.has(method)) this.events.set(method, []);
-      const arr = this.events.get(method);
-      const h = (p) => { const idx = arr.indexOf(h); if (idx >= 0) arr.splice(idx, 1); resolve(p); };
-      arr.push(h);
-    });
-  }
-  close() { this.ws.close(); }
-}
-
-async function launchBrowser(browserPath) {
-  const proc = spawn(
-    browserPath,
-    [
-      '--headless=new',
-      '--use-gl=angle',
-      '--enable-webgl',
-      '--ignore-gpu-blocklist',
-      '--allow-file-access-from-files',
-      '--no-sandbox',
-      '--hide-scrollbars',
-      '--remote-debugging-port=0',
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] }
-  );
-  const wsEndpoint = await new Promise((resolve, reject) => {
-    let stderr = '';
-    const timer = setTimeout(() => reject(new Error(`Timed out waiting for DevTools URL.\n${stderr}`)), 15000);
-    proc.stderr.on('data', (chunk) => {
-      stderr += chunk.toString();
-      const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-      if (match) { clearTimeout(timer); resolve(match[1]); }
-    });
-    proc.on('exit', (code) => { clearTimeout(timer); reject(new Error(`Browser exited (${code}).\n${stderr}`)); });
-  });
-  const urlObj = new URL(wsEndpoint);
-  const targets = await (await fetch(`http://${urlObj.host}/json/list`)).json();
-  const pageTarget = targets.find((t) => t.type === 'page');
-  if (!pageTarget) throw new Error('No page target found.');
-  return { proc, pageWsUrl: pageTarget.webSocketDebuggerUrl };
-}
-
 async function runAudit() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.input) {
-    console.error('Usage: node scripts/audit-poster.mjs <input.html> [--json] [--strict]');
+    console.error('Usage: node scripts/audit-poster.mjs <input.html> [--format 3:4|4:5|9:16|1:1|16:9] [--json] [--strict]');
+    process.exit(1);
+  }
+  if (args.format && !FORMAT_MAP[args.format]) {
+    console.error(`Invalid --format "${args.format}". Supported: ${Object.keys(FORMAT_MAP).join(', ')}`);
     process.exit(1);
   }
   const inputPath = path.resolve(args.input);
@@ -141,6 +61,7 @@ async function runAudit() {
     process.exit(1);
   }
 
+  const fmt = args.format ? FORMAT_MAP[args.format] : null;
   const { proc, pageWsUrl } = await launchBrowser(browserPath);
   const cdp = new CDPClient(pageWsUrl);
 
@@ -148,23 +69,29 @@ async function runAudit() {
     await cdp.ready;
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 2200, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: fmt ? fmt.width : 1400,
+      height: fmt ? fmt.height : 2200,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
 
     const loadDone = cdp.once('Page.loadEventFired');
     await cdp.send('Page.navigate', { url: pathToFileURL(inputPath).href });
     await loadDone;
 
-    // Wait for fonts, images, and custom __POSTER_READY__
+    if (args.format) {
+      await cdp.send('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `(() => { document.documentElement.dataset.format = ${JSON.stringify(args.format)}; })()`,
+      });
+    }
+
+    await waitForPosterReady(cdp, 12000);
+
     const sizeRes = await cdp.send('Runtime.evaluate', {
-      awaitPromise: true,
       returnByValue: true,
-      expression: `(async () => {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        await Promise.all(Array.from(document.images || []).map((img) => img.decode ? img.decode().catch(() => {}) : Promise.resolve()));
-        if (window.__POSTER_READY__) {
-          await Promise.race([Promise.resolve(window.__POSTER_READY__), new Promise((r) => setTimeout(r, 12000))]);
-        }
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expression: `(() => {
         const el = document.querySelector('#poster') || document.body;
         const r = el.getBoundingClientRect();
         return { width: Math.round(r.width), height: Math.round(r.height) };
@@ -172,7 +99,12 @@ async function runAudit() {
     });
 
     const box = sizeRes.result.value;
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: box.width, height: box.height, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: fmt ? fmt.width : box.width,
+      height: fmt ? fmt.height : box.height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
 
     // Capture 1x screenshot of #poster so we can sample real rendered pixels behind every text block
     const shotRes = await cdp.send('Runtime.evaluate', {
@@ -191,11 +123,12 @@ async function runAudit() {
       clip: { x: fb.x, y: fb.y, width: fb.width, height: fb.height, scale: 1 },
     });
 
-    // Run comprehensive DOM + Pixel Contrast + Gamut audit inside Chromium
+    // Run comprehensive DOM + Pixel Contrast + Gamut + Anti-AI-Slop audit inside Chromium
     const evalRes = await cdp.send('Runtime.evaluate', {
       awaitPromise: true,
       returnByValue: true,
       expression: `(async () => {
+        const targetFormat = ${JSON.stringify(args.format || null)};
         const poster = document.querySelector('#poster') || document.body;
         const pr = poster.getBoundingClientRect();
         const errors = [];
@@ -230,15 +163,19 @@ async function runAudit() {
         const brokenImgs = imgs.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src'));
         if (brokenImgs.length) errors.push(\`Broken images: \${brokenImgs.join(', ')}\`);
 
-        // 2. Webfonts Loaded Check
+        // 2. Webfonts Loaded Check + Anti-AI-Slop 2-font-family ceiling
         const loadedFonts = Array.from(document.fonts || []).filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['"]/g, ''));
         const uniqueFonts = [...new Set(loadedFonts)];
+        if (uniqueFonts.length > 2) {
+          warnings.push(\`Exceeds 2-font-family ceiling (\${uniqueFonts.length} loaded: \${uniqueFonts.join(', ')})\`);
+        }
 
-        // 3. Gather Visible Text Leaf Blocks (excluding aria-hidden decorative backdrops)
+        // 3. Gather Visible Text Leaf Blocks (excluding aria-hidden decorative backdrops & .layer-backdrop-type)
         const isExcludedEl = (el) => {
           let cur = el;
           while (cur && cur !== poster) {
             if (cur.getAttribute && cur.getAttribute('aria-hidden') === 'true') return true;
+            if (cur.classList && cur.classList.contains('layer-backdrop-type')) return true;
             if (cur.namespaceURI === 'http://www.w3.org/2000/svg') return true;
             cur = cur.parentElement;
           }
@@ -287,6 +224,18 @@ async function runAudit() {
         const svgFontSizes = svgTexts.map((t) => parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize || 0));
         const title3d = poster.querySelector('#title-3d');
         const title3dPx = title3d ? Math.round(title3d.getBoundingClientRect().height * 0.68) : 0;
+        // Include semantic non-aria-hidden display headings inside .layer-backdrop-type (2.5D interlock headlines)
+        const backdropHeadings = Array.from(poster.querySelectorAll('.layer-backdrop-type h1, .layer-backdrop-type h2, .layer-backdrop-type .hero-title')).filter((el) => {
+          if (!el.textContent || !el.textContent.trim()) return false;
+          let cur = el;
+          while (cur && cur !== poster) {
+            if (cur.getAttribute && cur.getAttribute('aria-hidden') === 'true') return false;
+            cur = cur.parentElement;
+          }
+          const cs = getComputedStyle(el);
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) >= 0.1;
+        });
+        const backdropHeadingSizes = backdropHeadings.map((el) => parseFloat(getComputedStyle(el).fontSize || 0));
 
         const allWords = textNodes.map((n) => n.text).join(' ').split(/\\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
         const wordCount = allWords.length;
@@ -297,7 +246,7 @@ async function runAudit() {
         if (emDashes.length) warnings.push(\`Em dash (—) found in copy: "\${emDashes[0].slice(0, 48)}"\`);
 
         // Scale ratio check (max display font vs lower-quartile body copy font)
-        const sizes = [...textNodes.map((n) => n.fontSize), ...svgFontSizes, title3dPx].filter((s) => s > 0).sort((a, b) => a - b);
+        const sizes = [...textNodes.map((n) => n.fontSize), ...svgFontSizes, ...backdropHeadingSizes, title3dPx].filter((s) => s > 0).sort((a, b) => a - b);
         const maxFont = sizes.length ? sizes[sizes.length - 1] : 0;
         const bodyFont = sizes.length ? sizes[Math.floor(sizes.length * 0.25)] : 0;
         const scaleRatio = bodyFont > 0 ? +(maxFont / bodyFont).toFixed(2) : 0;
@@ -318,6 +267,48 @@ async function runAudit() {
           }
         }
         if (clipped.length) errors.push(\`Text clipped outside #poster bounds: \${clipped.join('; ')}\`);
+
+        // 9:16 Story UI Safe Zone check (top 180px profile header / bottom 240px caption+CTA bar)
+        if (targetFormat === '9:16') {
+          const unsafe = [];
+          for (const n of textNodes) {
+            const top = n.rect.y;
+            const bottom = n.rect.y + n.rect.h;
+            if (top < 179.5 || bottom > 1680.5) {
+              unsafe.push(\`"\${n.text.slice(0, 24)}" (top=\${Math.round(top)}, bottom=\${Math.round(bottom)})\`);
+            }
+          }
+          if (unsafe.length) {
+            warnings.push(\`9:16 Story UI safe-zone overlap (keep text within y=180..1680): \${unsafe.slice(0, 3).join('; ')}\`);
+          }
+        }
+
+        // Anti-AI-Slop: glowing circular status dot inline near header/location text
+        const allEls = Array.from(poster.querySelectorAll('*'));
+        for (const el of allEls) {
+          if (el.children.length > 0 || (el.textContent && el.textContent.trim())) continue;
+          if (isExcludedEl(el)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 4 || r.width > 16 || r.height < 4 || r.height > 16) continue;
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) continue;
+          if (!cs.boxShadow || cs.boxShadow === 'none') continue;
+          const br = cs.borderRadius || '';
+          const isCircle = (br.includes('%') && parseFloat(br) >= 50) || parseFloat(br) >= r.width / 2;
+          if (!isCircle) continue;
+          const topRel = r.top - pr.top;
+          if (topRel < 0 || topRel > pr.height * 0.25) continue;
+          const leftRel = r.left - pr.left;
+          const nearText = textNodes.some((n) => {
+            const dx = Math.max(0, n.rect.x - (leftRel + r.width), leftRel - (n.rect.x + n.rect.w));
+            const dy = Math.max(0, n.rect.y - (topRel + r.height), topRel - (n.rect.y + n.rect.h));
+            return dx < 64 && dy < 32;
+          });
+          if (nearText) {
+            warnings.push(\`Glowing circular status dot detected near header copy (\${Math.round(r.width)}x\${Math.round(r.height)}px with box-shadow).\`);
+            break;
+          }
+        }
 
         // Pairwise text-block collision detector (with tight-leading tolerance)
         const collisions = [];
@@ -390,6 +381,7 @@ async function runAudit() {
         if (neonPink / totalSamples > 0.01) advisories.push('Out-of-gamut neon magenta detected: use Pantone 806 C / Risograph Fluoro Pink spot ink for offset print.');
 
         return {
+          format: targetFormat,
           dimensions: { width: Math.round(pr.width), height: Math.round(pr.height) },
           imagesCount: imgs.length,
           loadedFonts: uniqueFonts,
@@ -410,7 +402,7 @@ async function runAudit() {
       console.log(JSON.stringify(report, null, 2));
     } else {
       console.log(`\n=== SENIOR POSTER QA AUDIT: ${path.basename(inputPath)} ===`);
-      console.log(`Artboard    : ${report.dimensions.width}x${report.dimensions.height}px`);
+      console.log(`Artboard    : ${report.dimensions.width}x${report.dimensions.height}px${report.format ? ` (format ${report.format})` : ''}`);
       console.log(`Webfonts    : ${report.loadedFonts.join(', ') || '(none)'}`);
       console.log(`Images      : ${report.imagesCount} decoded`);
       console.log(`Copy Count  : ${report.wordCount} words (target <= 75)`);

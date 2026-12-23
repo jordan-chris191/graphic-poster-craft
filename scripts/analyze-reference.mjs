@@ -4,21 +4,31 @@
  *
  * Extracts a high-contrast 3-color poster palette (--bg, --ink, --accent)
  * with WCAG contrast ratios from any reference image (.png/.jpg/.webp),
+ * optionally computes a 3x3 negative-space / focal-point zone map (--zones),
  * and optionally runs local `rembg` (BiRefNet) for a clean transparent cutout.
  *
  * Usage:
- *   node scripts/analyze-reference.mjs <image-path> [--mode dark|light|auto] [--cutout [output.png]] [--json]
+ *   node scripts/analyze-reference.mjs <image-path> [--mode dark|light|auto] [--zones] [--cutout [output.png]] [--json] [--browser <path>]
  */
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { CDPClient, findBrowser, launchBrowser } from './_cdp.mjs';
 
 function parseArgs(argv) {
-  const args = { input: null, mode: 'auto', cutout: null, json: false, browser: process.env.CHROME_PATH || null };
+  const args = {
+    input: null,
+    mode: 'auto',
+    zones: false,
+    cutout: null,
+    json: false,
+    browser: process.env.CHROME_PATH || null,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--mode') args.mode = argv[++i];
+    else if (a === '--zones') args.zones = true;
     else if (a === '--json') args.json = true;
     else if (a === '--browser') args.browser = argv[++i];
     else if (a === '--cutout') {
@@ -30,27 +40,14 @@ function parseArgs(argv) {
   return args;
 }
 
-function findBrowser(explicitPath) {
-  if (explicitPath && fs.existsSync(explicitPath)) return explicitPath;
-  const candidates = process.platform === 'win32'
-    ? [
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-      ]
-    : process.platform === 'darwin'
-    ? [
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-        '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      ]
-    : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'];
-  return candidates.find((p) => fs.existsSync(p)) || null;
-}
-
 function rgbToHex(r, g, b) {
-  return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return (
+    '#' +
+    [r, g, b]
+      .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
 }
 
 function relativeLuminance(r, g, b) {
@@ -80,61 +77,23 @@ function mimeFor(filePath) {
   return 'image/jpeg';
 }
 
-async function sampleImageColors(browserPath, imagePath) {
-  const proc = spawn(
-    browserPath,
-    ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'pipe'] }
-  );
-
-  const wsEndpoint = await new Promise((resolve, reject) => {
-    let stderr = '';
-    const timer = setTimeout(() => reject(new Error('Timed out launching headless browser.')), 15000);
-    proc.stderr.on('data', (c) => {
-      stderr += c.toString();
-      const m = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-      if (m) {
-        clearTimeout(timer);
-        resolve(m[1]);
-      }
-    });
-  });
-
-  const urlObj = new URL(wsEndpoint);
-  const targets = await (await fetch(`http://${urlObj.host}/json/list`)).json();
-  const pageTarget = targets.find((t) => t.type === 'page');
-  const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
-
-  const send = (method, params = {}) =>
-    new Promise((resolve, reject) => {
-      const id = Math.floor(Math.random() * 1e9);
-      const onMsg = (ev) => {
-        const msg = JSON.parse(ev.data);
-        if (msg.id === id) {
-          ws.removeEventListener('message', onMsg);
-          if (msg.error) reject(new Error(msg.error.message));
-          else resolve(msg.result);
-        }
-      };
-      ws.addEventListener('message', onMsg);
-      ws.send(JSON.stringify({ id, method, params }));
-    });
-
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve, { once: true });
-    ws.addEventListener('error', reject, { once: true });
-  });
+async function sampleImageColors(browserPath, imagePath, includeZones = false) {
+  const { proc, pageWsUrl } = await launchBrowser(browserPath);
+  const cdp = new CDPClient(pageWsUrl);
 
   try {
+    await cdp.ready;
     const b64 = fs.readFileSync(imagePath).toString('base64');
     const dataUrl = `data:${mimeFor(imagePath)};base64,${b64}`;
-    const evalRes = await send('Runtime.evaluate', {
+    const evalRes = await cdp.send('Runtime.evaluate', {
       awaitPromise: true,
       returnByValue: true,
       expression: `(async () => {
         const img = new Image();
         img.src = ${JSON.stringify(dataUrl)};
         await img.decode();
+
+        // 1. Dominant color extraction (96x96)
         const size = 96;
         const canvas = document.createElement('canvas');
         canvas.width = size;
@@ -154,13 +113,134 @@ async function sampleImageColors(browserPath, imagePath) {
         const colors = Array.from(buckets.values())
           .sort((a, b) => b.n - a.n)
           .slice(0, 16)
-          .map((c) => ({ rgb: [Math.round(c.r / c.n), Math.round(c.g / c.n), Math.round(c.b / c.n)], count: c.n }));
-        return { width: img.naturalWidth, height: img.naturalHeight, colors };
+          .map((c) => ({
+            rgb: [Math.round(c.r / c.n), Math.round(c.g / c.n), Math.round(c.b / c.n)],
+            count: c.n,
+          }));
+
+        let zones = null;
+        if (${includeZones ? 'true' : 'false'}) {
+          const maxW = 360;
+          const aspect = img.naturalHeight / Math.max(1, img.naturalWidth);
+          const zw = Math.max(9, Math.min(maxW, img.naturalWidth || maxW));
+          const zh = Math.max(9, Math.round(zw * aspect));
+          const zc = document.createElement('canvas');
+          zc.width = zw;
+          zc.height = zh;
+          const zctx = zc.getContext('2d');
+          zctx.drawImage(img, 0, 0, zw, zh);
+          const zd = zctx.getImageData(0, 0, zw, zh).data;
+
+          // Build normalized luminance & alpha maps (0..1)
+          const luma = new Float32Array(zw * zh);
+          const alpha = new Float32Array(zw * zh);
+          for (let i = 0, p = 0; i < zd.length; i += 4, p++) {
+            luma[p] = (0.2126 * zd[i] + 0.7152 * zd[i + 1] + 0.0722 * zd[i + 2]) / 255;
+            alpha[p] = zd[i + 3] / 255;
+          }
+
+          // Compute finite-difference edge magnitude map
+          const grad = new Float32Array(zw * zh);
+          let gradSum = 0;
+          for (let y = 0; y < zh; y++) {
+            const ym = Math.max(0, y - 1);
+            const yp = Math.min(zh - 1, y + 1);
+            for (let x = 0; x < zw; x++) {
+              const xm = Math.max(0, x - 1);
+              const xp = Math.min(zw - 1, x + 1);
+              const idx = y * zw + x;
+              const gx = Math.abs(luma[y * zw + xp] - luma[y * zw + xm]);
+              const gy = Math.abs(luma[yp * zw + x] - luma[ym * zw + x]);
+              const ax = Math.abs(alpha[y * zw + xp] - alpha[y * zw + xm]);
+              const ay = Math.abs(alpha[yp * zw + x] - alpha[ym * zw + x]);
+              const mag = gx + gy + (ax + ay) * 0.5;
+              grad[idx] = mag;
+              gradSum += mag;
+            }
+          }
+          const meanGrad = gradSum / Math.max(1, zw * zh);
+
+          const names = [
+            'TOP-LEFT', 'TOP-CENTER', 'TOP-RIGHT',
+            'MID-LEFT', 'CENTER', 'MID-RIGHT',
+            'BOTTOM-LEFT', 'BOTTOM-CENTER', 'BOTTOM-RIGHT',
+          ];
+
+          const cells = [];
+          for (let row = 0; row < 3; row++) {
+            const y0 = Math.floor((row * zh) / 3);
+            const y1 = Math.floor(((row + 1) * zh) / 3);
+            for (let col = 0; col < 3; col++) {
+              const x0 = Math.floor((col * zw) / 3);
+              const x1 = Math.floor(((col + 1) * zw) / 3);
+              let sumL = 0, sumL2 = 0, sumG = 0, count = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const idx = y * zw + x;
+                  const l = luma[idx];
+                  sumL += l;
+                  sumL2 += l * l;
+                  sumG += grad[idx];
+                  count++;
+                }
+              }
+              const avgLum = count ? sumL / count : 0;
+              const variance = count ? Math.max(0, sumL2 / count - avgLum * avgLum) : 0;
+              const lumVariance = Math.sqrt(variance);
+              const edgeDensity = count ? sumG / count : 0;
+              const quietScore = Math.max(
+                0,
+                Math.min(100, Math.round(100 - (edgeDensity * 220 + lumVariance * 110)))
+              );
+              cells.push({
+                name: names[row * 3 + col],
+                avgLuminance: Number(avgLum.toFixed(3)),
+                lumVariance: Number(lumVariance.toFixed(3)),
+                edgeDensity: Number(edgeDensity.toFixed(4)),
+                quietScore,
+              });
+            }
+          }
+
+          let bestCell = cells[0];
+          for (const c of cells) {
+            if (c.quietScore > bestCell.quietScore) bestCell = c;
+          }
+          const recommendedInk = bestCell.avgLuminance < 0.45 ? 'light' : 'dark';
+
+          // Weighted centroid of high-edge pixels for smart object-position cropping
+          const threshold = Math.max(0.06, meanGrad * 1.5);
+          let wx = 0, wy = 0, wSum = 0;
+          for (let y = 0; y < zh; y++) {
+            for (let x = 0; x < zw; x++) {
+              const g = grad[y * zw + x];
+              if (g >= threshold) {
+                const w = g * (0.3 + alpha[y * zw + x] * 0.7);
+                wx += x * w;
+                wy += y * w;
+                wSum += w;
+              }
+            }
+          }
+          const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+          const xPct = wSum > 0 ? Math.round(clamp((wx / wSum / Math.max(1, zw - 1)) * 100, 15, 85)) : 50;
+          const yPct = wSum > 0 ? Math.round(clamp((wy / wSum / Math.max(1, zh - 1)) * 100, 15, 85)) : 50;
+
+          zones = {
+            grid: cells,
+            bestTypeZone: bestCell.name,
+            bestQuietScore: bestCell.quietScore,
+            recommendedInk,
+            focalObjectPosition: xPct + '% ' + yPct + '%',
+          };
+        }
+
+        return { width: img.naturalWidth, height: img.naturalHeight, colors, zones };
       })()`,
     });
     return evalRes.result.value;
   } finally {
-    ws.close();
+    cdp.close();
     proc.kill();
   }
 }
@@ -168,7 +248,9 @@ async function sampleImageColors(browserPath, imagePath) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.input) {
-    console.error('Usage: node analyze-reference.mjs <image-path> [--mode dark|light|auto] [--cutout [output.png]] [--json]');
+    console.error(
+      'Usage: node analyze-reference.mjs <image-path> [--mode dark|light|auto] [--zones] [--cutout [output.png]] [--json]'
+    );
     process.exit(1);
   }
   const inputPath = path.resolve(args.input);
@@ -183,7 +265,7 @@ async function main() {
     process.exit(1);
   }
 
-  const info = await sampleImageColors(browserPath, inputPath);
+  const info = await sampleImageColors(browserPath, inputPath, args.zones);
   const dominant = info.colors[0]?.rgb || [24, 24, 28];
   const avgLum = relativeLuminance(...dominant);
   const resolvedMode = args.mode === 'auto' ? (avgLum < 0.35 ? 'dark' : 'light') : args.mode;
@@ -192,9 +274,10 @@ async function main() {
   const byVivid = [...info.colors].sort((a, b) => saturation(...b.rgb) - saturation(...a.rgb));
   const accentRgb = byVivid[0]?.rgb || [255, 77, 0];
 
-  const bgRgb = resolvedMode === 'dark'
-    ? dominant.map((c) => Math.round(c * 0.22 + 10))
-    : dominant.map((c) => Math.round(238 + c * 0.06));
+  const bgRgb =
+    resolvedMode === 'dark'
+      ? dominant.map((c) => Math.round(c * 0.22 + 10))
+      : dominant.map((c) => Math.round(238 + c * 0.06));
 
   const inkRgb = resolvedMode === 'dark' ? [247, 248, 250] : [18, 20, 24];
 
@@ -215,15 +298,24 @@ async function main() {
     cutoutPath: null,
   };
 
+  if (args.zones && info.zones) {
+    result.zones = info.zones;
+  }
+
   if (args.cutout) {
-    const cutoutOut = typeof args.cutout === 'string'
-      ? path.resolve(args.cutout)
-      : path.join(path.dirname(inputPath), `${path.basename(inputPath, path.extname(inputPath))}.cutout.png`);
-    const rembgCheck = spawnSync('rembg', ['i', '-m', 'birefnet-general', inputPath, cutoutOut], { stdio: 'inherit' });
+    const cutoutOut =
+      typeof args.cutout === 'string'
+        ? path.resolve(args.cutout)
+        : path.join(path.dirname(inputPath), `${path.basename(inputPath, path.extname(inputPath))}.cutout.png`);
+    const rembgCheck = spawnSync('rembg', ['i', '-m', 'birefnet-general', inputPath, cutoutOut], {
+      stdio: 'inherit',
+    });
     if (rembgCheck.status === 0) {
       result.cutoutPath = cutoutOut;
     } else {
-      console.error('Note: `rembg` CLI not found. Install with `pip install "rembg[cli]"` for local BiRefNet cutouts.');
+      console.error(
+        'Note: `rembg` CLI not found. Install with `pip install "rembg[cli]"` for local BiRefNet cutouts.'
+      );
     }
   }
 
@@ -232,6 +324,13 @@ async function main() {
   } else {
     console.log(`Image: ${path.basename(inputPath)} (${info.width}x${info.height}) — ${resolvedMode.toUpperCase()} mode`);
     console.log(`Contrast: ink/bg ${result.contrast.inkOnBg}:1 | accent/bg ${result.contrast.accentOnBg}:1`);
+    if (result.zones) {
+      const groundLabel = result.zones.recommendedInk === 'light' ? 'dark' : 'light';
+      console.log(
+        `Best Type Zone: ${result.zones.bestTypeZone} (quiet ${result.zones.bestQuietScore}/100, ${groundLabel} ground -> use ${result.zones.recommendedInk} ink)`
+      );
+      console.log(`Focal Object-Position: ${result.zones.focalObjectPosition}`);
+    }
     console.log('\n:root {');
     console.log(`  --bg: ${result.palette.bg};`);
     console.log(`  --ink: ${result.palette.ink};`);

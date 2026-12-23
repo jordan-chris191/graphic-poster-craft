@@ -1,6 +1,14 @@
-# Dual-Mode Poster Pipeline Architecture
+# Tri-Mode Poster Pipeline Architecture
 
-Use this guide to choose the right technical pipeline depending on whether the user provides **reference images** or wants a **zero-image procedural / 3D poster**.
+Use this guide to choose the right technical pipeline depending on whether the user provides **real photographs**, wants a **zero-image procedural / 3D poster**, or permits **bespoke AI-art plates paired with crisp code typography**.
+
+## Mode Selection Decision Matrix
+
+| Mode | Best When | Primary Asset Layer | Typography & Brand Marks | Key Guide |
+| :--- | :--- | :--- | :--- | :--- |
+| **Mode A: Real Photo / Reference-Image** | User provides photos/product shots or asks for *"no synthetic/AI images"* | Real photo + optional BiRefNet cutout (`rembg`) | 100% HTML/CSS/SVG code | Section below + `scripts/analyze-reference.mjs` |
+| **Mode B: Pure-Code SVG / Canvas / Three.js** | Abstract concepts, zero-image briefs, liquid-chrome 3D sculptures | Editorial SVG, Canvas, or Three.js PBR (`RoomEnvironment`) | 100% HTML/CSS/SVG code | Section below |
+| **Mode C: Hybrid AI-Art + Code-Type** | Bespoke editorial environments, sculptural lighting, or concept art where AI imagery is permitted | Clean, text-free AI plate (+ optional same-plate BiRefNet cutout) | 100% HTML/CSS/SVG code (never AI-baked text) | [references/hybrid-ai-art-mode.md](./hybrid-ai-art-mode.md) |
 
 ---
 
@@ -71,9 +79,26 @@ window.__POSTER_READY__ = new Promise(async (resolve) => {
 - **Organic liquid chrome / iridescent ribbons:** `THREE.TorusKnotGeometry` or displaced `IcosahedronGeometry` with `simplex-noise`
 - **Pre-made 3D assets:** `GLTFLoader` with any `.glb` file
 
+### Multi-Object 3D Staging & Optical Depth (Never a Dry Lone Object)
+A single 3D mesh floating in empty space reads like a CAD packshot, not a graphic poster. Always stage a 3D hero inside an **environmental vignette** with layered optical depth:
+- **Grounding + Supporting Story Props:** Pair the hero with an architectural plinth or pedestal plus **2–5 directly story-relevant supporting elements** (crystals, botanical silhouettes, floating translucent orbs, raw material blocks, optical prisms) distributed deliberately across near, mid, and far Z-depths.
+- **Layered Optical & Graphic Depth:** Combine the WebGL scene with CSS/Canvas foreground and background depth-of-field blur (`filter: blur(8px–14px)` on foreground framing cues; soft bokeh/gradient blur on background layers), architectural or botanical shadow gobos, typographic masking (`background-clip: text` / SVG `<mask>`), and subtle Pro-Mist highlight halation so the render feels cinematic and tactile rather than sterile.
+
 ### When to Escalate to Offline Raytracing
 - **Blender Headless (`blender --background --python render.py`, Cycles)**: Use only when you need true multi-bounce glass caustics or studio product photography and can afford 10s–3min render time.
 - **Avoid `three-gpu-pathtracer` on CPU/SwiftShader**: It stalls severely without a dedicated GPU.
+
+---
+
+## Mode C: Hybrid AI-Art + Code-Type
+
+When the brief calls for bespoke editorial imagery, dramatic architectural atmosphere, or sculptural still life *and* AI imagery is permitted, pair a **clean, text-free AI plate** with **100% vector HTML/CSS/SVG typography, exact brand marks, and shared print grain**.
+
+See [references/hybrid-ai-art-mode.md](./hybrid-ai-art-mode.md) for the complete specification, including:
+- The Golden Separation Rule (AI for light/atmosphere/subject; code for 100% of type, logos, prices, and grids)
+- The Negative-Space-First Prompt Blueprint with mandatory anti-text guardrails
+- Full-Bleed Atmospheric Plate vs. 2.5D Depth-Interlock (same-plate BiRefNet cutout) architectures
+- Automated plate prep (`analyze-reference.mjs`), pixel-contrast QA (`audit-poster.mjs`), and anti-slop rules
 
 ---
 

@@ -4,6 +4,43 @@ Technique alone produces competent decoration; **concept, spatial tension, and d
 
 ---
 
+## 0. Pre-Design Online Inspiration & Reference Research
+
+Before committing to a layout skeleton, palette, or code, ground every poster in real-world contemporary and archival graphic design craft. Run **1–2 targeted web searches (`search_web`)** for editorial or agency posters in the exact domain and aesthetic of the brief.
+
+### Targeted Search Query Patterns
+
+Pair **subject/domain + poster format + curated design archive** so results return museum- and agency-grade print work rather than generic marketplace templates:
+
+| Formula | Example Query |
+| :--- | :--- |
+| `<domain> + poster design + Behance` | `"automotive campaign graphic poster design Behance"`, `"specialty coffee food poster design Behance"`, `"indie concert music poster Behance"` |
+| `<style> + editorial print campaign typography` | `"Swiss brutalist editorial print campaign typography"`, `"Japanese minimalist exhibition poster typography"` |
+| `<niche> + poster layout + Are.na OR Graphis` | `"architecture lecture poster layout Are.na OR Graphis"`, `"botanical gin poster layout Are.na OR Graphis"` |
+| `<domain/medium> + curated archive` | `"<domain> poster" site:typographicposters.com OR "It's Nice That" OR "Print Magazine"` |
+
+### 4-Lens Reference Extraction
+
+When scanning results, distill **2–3 concrete art-direction takeaways** across these four lenses instead of hunting for a layout to imitate:
+
+1. **Composition & Eye-Path:** Note asymmetric off-center crops, diagonal tension axes, vertical rotated edge indices, split-frame masking, or unexpected margin ratios.
+2. **Typographic Attitude:** Note condensed grotesque vs. editorial serif voice, tight display tracking/leading, aggressive scale contrast, and kinetic or edge-bleeding placement.
+3. **Lighting, Mood & Depth:** Note chiaroscuro shadow balance, 3-plane supporting worlds around the hero, optical blur/halation cues, and disciplined color restraint.
+4. **Tactile Print/Digital Finish:** Note authentic paper stock, film grain, risograph halftones, glass refraction, metallic foil, or wet-ink overprint cues.
+
+### Synthesis-Over-Cloning Rule
+
+Distill structural, typographic, and lighting **principles** from **2–3 distinct references** and synthesize them into a fresh, original composition tailored to the user's subject, copy, and aspect ratio. Never replicate a single reference poster verbatim (1:1 skeleton, motif stack, or color lift).
+
+### When to Skip
+
+Skip online inspiration research only when:
+- The user has already attached explicit inspiration or reference poster image(s) to match.
+- The user explicitly requested a matching billboarding variant of an existing poster.
+- The environment is offline without web search access.
+
+---
+
 ## 1. The One-Idea Concept Framework (Before Touching Code)
 
 Every memorable poster starts with **one sharp visual hook** that makes the viewer pause in under one second. Choose one conceptual mechanism before selecting colors or effects:
@@ -41,13 +78,13 @@ Before shipping any poster, score the rendered **2× PNG** AND **20% Thumbnail**
 
 | # | Criterion | Senior Bar (9–10 / 10) | Instant Fail Trigger |
 | :--- | :--- | :--- | :--- |
-| **1** | **Concept & Hook** | One clear, memorable visual idea registers immediately. | Generic 3-card template or disconnected clipart. |
+| **1** | **Concept & Hook** | One clear, memorable visual idea registers immediately. | Generic 3-card template, disconnected clipart, or a dry lone centered object between top/bottom horizontal hairlines (instant downgrade `< 8.0 / 10`). |
 | **2** | **1-Second Glanceability** | Headline + hero silhouette read cleanly at `20%` thumbnail scale. | Muddy silhouette or illegible title when squinted. |
 | **3** | **Scale Contrast & Hierarchy** | Aggressive `3:1` to `6:1` ratio between display, subhead, and metadata. | Equal-weight boxes where everything shouts at once. |
 | **4** | **Micro-Typography Craft** | Culturally authentic 2-font pairing, tight display leading, clean rag, zero orphans, `tabular-nums`, zero em dashes (`—`). | System font fallback, awkward 1-word orphan wrap, wrong cultural voice, or em dashes. |
 | **5** | **Color Harmony (60-30-10)** | Disciplined 2–3 color system with warm/cool neutral cohesion and WCAG legibility. | Muddy midtones, neon clutter, or low-contrast text over photos. |
 | **6** | **Photo Harmonization & Cutouts** | Mismatched photos color-graded into one world; hair/object BiRefNet cutouts have smooth edges and zero background slivers. | Raw ungraded snapshots, jagged polygon edges, or exposed flat bottom/side crop lines floating in mid-air. |
-| **7** | **Tactile Materiality & Depth** | Authentic surface texture (woven paper, riso halftones, fluted glass, film grain, 3-layer studio shadows). | Flat sterile CSS boxes or ungrounded floating cutouts. |
+| **7** | **Tactile Materiality & Depth** | Authentic surface texture (woven paper, riso halftones, fluted glass, film grain, 3-layer studio shadows) and 3-plane cinematic depth. | Flat sterile CSS boxes, ungrounded floating cutouts, or a dry lone centered object framed by top/bottom horizontal hairlines (instant downgrade `< 8.0 / 10`). |
 | **8** | **Spatial Balance & Subtraction** | Negative space breathes; zero additive clutter creep; zero accidental element collisions. | Crowded corners, 4+ competing 3D toys, or text kissing edges. |
 | **9** | **Portrait / Subject Clarity** | Human faces and hero products stay crisp and natural; bloom/glitter strictly masked off skin. | Over-bloomed glowing faces or glitter specks landing on skin. |
 | **10** | **Technical & Print Hygiene** | `scripts/audit-poster.mjs` passes with 0 errors; crisp 2× retina export (`2160×2880`); pre-press bleed ready when needed. | Clipped descenders, broken images, or unverified HTML. |
@@ -63,3 +100,24 @@ Print and social posters must read like **authentic graphic design** (Photoshop 
 - **No SaaS `01 / 02 / 03` Feature Columns or Corny HUD Pills:** Avoid numbered 3-column landing-page feature rows (`01 ... 02 ... 03 ...`), generic `SYS.QA // 100% VERIFIED` cyber-jargon pills, and glowing circuit-trace node backgrounds. Use clean hairline index strips or pure editorial typography.
 - **No Redundant or Lighting-Mismatched Cutouts:** Never slap a flatly lit studio cutout (e.g., a loose GPU shot under white studio softboxes) on top of a moody dark-lit scene that already contains that hardware. Only composite cutouts when their **key-light direction, shadow hardness, color temperature, and narrative role** genuinely belong to the same physical world.
 - **No Generic AI Copywriting Clichés:** Replace hollow hype headlines (*"Built to Dominate"*, *"Elevate Your Experience"*, *"Unleash the Future"*) with concrete, direct commercial clarity (*"Custom Gaming PCs"*, *"Hand-Pulled Ramen"*, *"Same-Day Fold & Press"*).
+
+---
+
+## 5. Emotional Depth, Multi-Object Worlds, and Breaking the Horizontal-Hairline Cliché
+
+Technical cleanliness without atmosphere produces sterile catalog packshots. Give every poster tactile emotion, lived-in world-building, and distinctive framing:
+
+- **Ban the "Horizontal-Hairline Sandwich" Default:** Never default to *"top horizontal rule -> centered hero -> bottom horizontal rule"*. That skeleton makes posters feel templated and robotic across consecutive outputs. Actively rotate structural framing:
+  - Asymmetric off-center hero crops that break one or two edges
+  - Edge-bleeding sculptural display typography framing the subject
+  - Vertical rotated side indices locked to the left or right spine
+  - Diagonal tension splits or tilted horizon axes
+  - Split-plane typographic/image masking
+  - Quiet floating corner anchors with open opposite margins
+
+- **3-Plane Cinematic Depth (No Dry Lone-Object Voids):** A lone centered 3D object or cutout on a blank flat background feels 1-dimensional, dry, and emotionally empty. Stage every hero subject (3D or photo) inside a physical world built across three deliberate depth planes:
+  1. **Background Atmospheric Plane (soft blur / bokeh):** Architectural light gobos, botanical shadow silhouettes, distant blurred supporting forms, or atmospheric color gradients that establish emotional mood and temperature.
+  2. **Midground Hero & Supporting World (razor sharp):** The primary hero paired with **2–5 story-relevant supporting elements** (raw ingredients, stone plinths, glass prisms, material fragments, hardware components) that explain the subject's materiality, origin, and story.
+  3. **Foreground Depth-of-Field Plane (`filter: blur(8px–14px)`):** Soft out-of-focus foreground framing cues (lens bokeh, edge leaf or glass flare, drifting atmospheric particles) that deliver genuine 85mm `f/1.4` cinema depth.
+
+- **Purposeful Optical & Graphic Effects:** Actively pair composition with expressive optical craft from [references/blur-and-distortion-fx.md](./blur-and-distortion-fx.md) and [references/textures-filters-lighting.md](./textures-filters-lighting.md) — typographic photo/gradient masking (`background-clip: text` / SVG `<mask>`), selective depth-of-field blur, Pro-Mist highlight halation, fluted glass refraction, or shadow gobo lighting. Every effect must deepen the emotional story and tactile realism rather than decorating a flat surface.

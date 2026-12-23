@@ -1,6 +1,8 @@
-# Graphic Poster Craft
+# Graphic Poster Craft (v4.0)
 
-An AI agent skill for designing, art-directing, coding, and exporting high-impact graphic posters with intentional design language, emotional resonance, disciplined visual hierarchy, expressive typography, and tactile surface craft.
+An AI agent skill for designing, art-directing, coding, and exporting high-impact graphic posters, brand kits, batch series, multi-format campaign packs, context mockups, and kinetic social reels with intentional design language, emotional resonance, disciplined visual hierarchy, expressive typography, and tactile surface craft.
+
+> **v4.0 Highlights:** Everything in v3.0's **Tri-Mode Pipeline** and **Native Multi-Format Campaign Packs**, plus **Brand Kit Persistence** (`extract-brand.mjs`), **Data-Driven Batch Poster Factory** (`render-batch.mjs`), **Vector Print PDF Export** (`--pdf`), **Negative-Space & Focal-Point Saliency** (`analyze-reference.mjs --zones`), **Context & Story Safe-Zone Mockups** (`export-mockup.mjs`), **Kinetic Social Reel Motion Export** (`export-motion.mjs` via `ffmpeg`), and an upgraded **QA Linter** with `9:16` Story UI safe-zone & Anti-AI-Slop checks.
 
 > **Core Philosophy:** A poster is not a brochure or a webpage. Viewers decide whether to look in under one second—unite one dominant visual hook, one primary headline (2–6 words), and one clear call to action under a strict 50–75 word cap.
 
@@ -51,13 +53,33 @@ Every poster below is self-contained HTML/CSS/SVG built from the 2.5D Depth Sand
       <a href="./examples/04-m3-analog-camera-ad.html">View HTML Source</a>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="./examples/05-kuro-ramen-hybrid-campaign.html">
+        <img src="./examples/previews/05-kuro-ramen-hybrid-campaign.png" alt="KURO MENYA — Hybrid 2.5D Interlock Ramen Campaign Poster" width="100%" />
+      </a>
+      <br />
+      <strong>05. Hybrid 2.5D Interlock &amp; Campaign Pack (KURO MENYA)</strong><br />
+      <sub>Shibuya Late-Night Ramen · Shippori Mincho + Space Grotesk · Text-free AI plate, same-plate BiRefNet cutout interlock, optical scrim &amp; 4-format native reflow</sub><br />
+      <a href="./examples/05-kuro-ramen-hybrid-campaign.html">View HTML Source</a>
+    </td>
+    <td align="center" width="50%">
+      <a href="./examples/05-kuro-ramen-hybrid-campaign.html">
+        <img src="./examples/previews/05-kuro-ramen-hybrid-contact-sheet.png" alt="KURO MENYA — 4-Format Native Campaign Contact Sheet" width="100%" />
+      </a>
+      <br />
+      <strong>05. Native Multi-Format Contact Sheet (3:4 · 9:16 · 1:1 · 16:9)</strong><br />
+      <sub>Generated with <code>export-campaign.mjs --sheet</code> · 4/4 NATIVE REFLOW across feed, Story safe zones, square tile &amp; widescreen split</sub><br />
+      <a href="./examples/05-kuro-ramen-hybrid-campaign.html">View HTML Source</a>
+    </td>
+  </tr>
 </table>
 
 ---
 
-## Pure-Code Pipeline (Strictly No Synthetic Images)
+## Tri-Mode Pipeline
 
-1. **Multi-Photo Collage & Reference Mode** — Drop in a folder of real user photos (hero + insets):
+1. **Mode A — Real Photo / Reference-Image Mode** — Drop in a folder of real user photos (hero + insets), or use whenever *"no synthetic/AI images"* is requested:
    ```bash
    # Batch-prep hero BiRefNet cutout (via rembg), WCAG palette, and collage-manifest.json
    node scripts/prepare-collage.mjs path/to/photos/ --hero main.jpg
@@ -65,7 +87,8 @@ Every poster below is self-contained HTML/CSS/SVG built from the 2.5D Depth Sand
    # Or analyze a single reference image for CSS :root palette variables
    node scripts/analyze-reference.mjs path/to/reference.jpg --cutout
    ```
-2. **Pure-Code Hero Mode (Zero Image Assets)** — Build sculptural editorial SVG graphics or studio-lit Three.js PBR 3D heroes (`RoomEnvironment` + `MeshPhysicalMaterial`) directly inside Layer 4 (see [references/pipeline-architecture.md](./references/pipeline-architecture.md)).
+2. **Mode B — Pure-Code Hero Mode (Zero Image Assets)** — Build sculptural editorial SVG graphics or studio-lit Three.js PBR 3D heroes (`RoomEnvironment` + `MeshPhysicalMaterial`) directly inside Layer 4.
+3. **Mode C — Hybrid AI-Art + Code-Type** — Generate a clean, **text-free** AI plate with explicit reserved negative space, extract exact palette tokens (and optional same-plate BiRefNet cutout) with `analyze-reference.mjs`, then render 100% of typography, logos, prices, grids, and shared print grain in HTML/CSS/SVG code (see [references/hybrid-ai-art-mode.md](./references/hybrid-ai-art-mode.md) and [references/pipeline-architecture.md](./references/pipeline-architecture.md)).
 
 ---
 
@@ -93,22 +116,33 @@ graphic-poster-craft/
 │   ├── 3d-typography-craft.md              # Liquid-chrome reflection maps, per-letter 3D bevels & materials
 │   ├── composition-and-print.md            # 8 archetypes, 60-30-10 color, bleed & campaign sizing
 │   ├── code-recipes.md                     # CSS/SVG/Canvas tactile snippets, fonts & palettes
-│   └── pipeline-architecture.md            # Reference-image & Three.js 3D PBR pipeline guide
+│   ├── hybrid-ai-art-mode.md               # Mode C: Text-free AI plates + code-type compositing & QA
+│   ├── campaign-pack-architecture.md       # 5-format native [data-format] reflow, manifests & contact sheets
+│   ├── brand-kit-and-batch.md              # Persistent brand kits (brand.json/CSS/logo) & JSON/CSV batch factory
+│   ├── mockups-and-motion.md               # Context/safe-zone mockups & deterministic MP4/WebM motion loops
+│   └── pipeline-architecture.md            # Tri-mode decision matrix (Real Photo, Pure Code, Hybrid AI-Art)
 ├── resources/
-│   └── poster-template.html                # 6-layer 2.5D starter artboard (1080×1440 / 1080×1920)
+│   ├── poster-template.html                # Single-format 6-layer 2.5D starter artboard
+│   └── campaign-template.html              # Hybrid-ready 5-format native reflow campaign starter
 ├── scripts/
-│   ├── audit-poster.mjs                    # Automated Senior QA linter (contrast, collisions, scale, fonts, CMYK)
-│   ├── export-poster.mjs                   # Zero-dependency 2× PNG, 20% thumbnail & --bleed pre-press exporter
-│   ├── export-campaign.mjs                 # 1-command multi-format (3:4, 9:16, 1:1, 16:9) campaign exporter
-│   ├── analyze-reference.mjs               # Zero-dependency palette extractor + optional rembg cutout
+│   ├── _cdp.mjs                            # Shared zero-dependency CDP client, browser launcher & format specs
+│   ├── audit-poster.mjs                    # Senior QA linter (9:16 safe zones, Anti-AI-Slop, contrast, collisions, CMYK)
+│   ├── export-poster.mjs                   # 2× PNG, 20% thumbnail, --bleed pre-press & --pdf vector print exporter
+│   ├── export-campaign.mjs                 # Multi-format (3:4, 4:5, 9:16, 1:1, 16:9) pack + contact sheet + audit
+│   ├── extract-brand.mjs                   # Brand kit extractor (brand.json, brand-tokens.css, transparent logo.png)
+│   ├── render-batch.mjs                    # Data-driven {{key}} JSON/CSV batch renderer + contact sheet + audit
+│   ├── export-mockup.mjs                   # Context mockups (gallery, phone-story --safe-zones, street)
+│   ├── export-motion.mjs                   # Deterministic kinetic reel exporter (CSS / __POSTER_SEEK__ -> MP4/WebM)
+│   ├── analyze-reference.mjs               # Palette extractor + --zones negative-space saliency + optional rembg cutout
 │   └── prepare-collage.mjs                 # Multi-photo batch cutout & collage-manifest.json builder
 └── examples/
     ├── 01-filipino-food-menu.html               # Filipino culinary risograph & masking showcase
     ├── 02-monolith-architecture-exhibition.html # Brutalist concrete & fluted glass refraction showcase
     ├── 03-pulse-live-tour.html                  # Zero-image Three.js 3D liquid-chrome tour showcase
     ├── 04-m3-analog-camera-ad.html              # Swiss industrial hardware & schematic callouts showcase
-    ├── assets/                                  # Real CC Wikimedia photography & BiRefNet cutouts
-    └── previews/                                # Rendered 2× showcase PNGs
+    ├── 05-kuro-ramen-hybrid-campaign.html       # Hybrid 2.5D interlock & 4-format native campaign showcase
+    ├── assets/                                  # Real CC Wikimedia photography, Mode C plate & BiRefNet cutouts
+    └── previews/                                # Rendered 2× showcase PNGs & contact sheets
 ```
 
 ---
@@ -131,22 +165,38 @@ Place the folder inside `.agents/skills/graphic-poster-craft` at the root of you
 
 ---
 
-## Automated QA, Pre-Press Print & Campaign CLI
+## Automated QA, Pre-Press Print, Brand Kit, Batch, Mockups & Motion CLI
 
-All scripts require **Node.js 22+** and local **Chrome, Edge, or Chromium** (zero `npm install` needed):
+All scripts require **Node.js 22+** and local **Chrome, Edge, or Chromium** (zero `npm install` needed; `export-motion.mjs` additionally requires `ffmpeg`):
 
 ```bash
-# 1. Automated Senior QA Audit (fonts, images, word count, scale ratio, collisions, rendered WCAG contrast, CMYK spot-ink warnings)
-node scripts/audit-poster.mjs examples/01-filipino-food-menu.html
+# 1. Automated Senior QA Audit (add --format 9:16 for Story UI safe-zone & Anti-AI-Slop checks)
+node scripts/audit-poster.mjs examples/05-kuro-ramen-hybrid-campaign.html --format 9:16
 
-# 2. Export 2160×2880 (2×) PNG + 20% Glanceability Thumbnail
-node scripts/export-poster.mjs examples/01-filipino-food-menu.html
+# 2. Reference Palette + Negative-Space & Focal-Point Saliency Zones
+node scripts/analyze-reference.mjs examples/assets/05-kuro-ramen-hybrid/kuro-plate.jpg --zones
 
-# 3. Export Pre-Press Print Sheet (3mm bleed, corner crop marks, registration targets & CMYK calibration strip)
-node scripts/export-poster.mjs examples/04-m3-analog-camera-ad.html --bleed
+# 3. Export 2160×2880 (2×) PNG + 20% Thumbnail + Vector Print PDF
+node scripts/export-poster.mjs examples/05-kuro-ramen-hybrid-campaign.html --pdf --paper auto
 
-# 4. Export 4-Format Multi-Aspect Campaign Suite (3:4 feed, 9:16 story, 1:1 square, 16:9 banner)
-node scripts/export-campaign.mjs examples/03-pulse-live-tour.html --out-dir out/pulse-campaign/
+# 4. Export Pre-Press Print Sheet (3mm bleed, crop marks, registration targets & CMYK strip)
+node scripts/export-poster.mjs examples/04-m3-analog-camera-ad.html --bleed --pdf
+
+# 5. Export 5-Format Native Campaign Pack + 2400×1400 Contact Sheet + Per-Format Audit
+node scripts/export-campaign.mjs examples/05-kuro-ramen-hybrid-campaign.html --out-dir out/campaign/ --formats 3:4,9:16,1:1,16:9 --sheet --audit
+
+# 6. Extract Persistent Brand Kit (brand.json, brand-tokens.css, transparent logo.png)
+node scripts/extract-brand.mjs --cover cover.jpg --logo logo.jpg --name "Brand" --tagline "Tagline" --phone "0935-253-7960" --out-dir brand-kit/
+
+# 7. Data-Driven Batch Poster Factory ({{key}} JSON/CSV -> series PNGs + Contact Sheet)
+node scripts/render-batch.mjs template.html --data items.json --out-dir out/batch/ --sheet --audit
+
+# 8. Context & Story UI Safe-Zone Mockups (gallery | phone-story | street | all)
+node scripts/export-mockup.mjs examples/previews/05-kuro-ramen-hybrid-campaign.png --scene gallery --out-dir out/mockups/
+node scripts/export-mockup.mjs story-9x16.png --scene phone-story --safe-zones --out-dir out/mockups/
+
+# 9. Kinetic Social Reel Motion Export (MP4 H.264 / --webm VP9 via ffmpeg)
+node scripts/export-motion.mjs animated-poster.html --out out/reel.mp4 --duration 3 --fps 30 --format 9:16
 ```
 
 ---
