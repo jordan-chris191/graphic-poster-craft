@@ -3,17 +3,11 @@
  * Zero-dependency Senior Poster QA & Layout Linter (Node 22+)
  *
  * Launches headless Chrome/Edge via CDP, waits for fonts, images, and window.__POSTER_READY__,
- * then audits the rendered #poster for:
- *   1. Asset & webfont load integrity (broken images, system-font fallbacks)
- *   2. Copy discipline (50-75 word cap, forbidden em dashes, tabular-nums on prices/hours)
- *   3. Typography hierarchy (display-to-body ratio >= 3.0x, single-word orphan line wraps)
- *   4. Spatial hygiene (text clipping outside #poster, overlapping text blocks, 9:16 Story safe zones)
- *   5. Rendered pixel WCAG luminance contrast behind visible text elements
- *   6. CMYK print gamut / Pantone spot-ink advisories for hyper-saturated sRGB neons
- *   7. Anti-AI-slop checks (>2 font families, glowing inline status dots near header copy)
+ * detects the TRUE artboard dimensions (never silently substituting the viewport size),
+ * counts BOTH HTML and visible SVG text, and FAILS whenever a check cannot run.
  *
  * Usage:
- *   node scripts/audit-poster.mjs <input.html> [--format 3:4|4:5|9:16|1:1|16:9] [--json] [--strict] [--browser /path/to/chrome]
+ *   node scripts/audit-poster.mjs <input.html> [--format 3:4|4:5|9:16|1:1|16:9] [--allow-empty-text] [--json] [--strict] [--browser /path/to/chrome]
  */
 
 import fs from 'node:fs';
@@ -25,6 +19,7 @@ function parseArgs(argv) {
   const args = {
     input: null,
     format: null,
+    allowEmptyText: false,
     json: false,
     strict: false,
     browser: process.env.CHROME_PATH || null,
@@ -32,6 +27,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--format') args.format = argv[++i];
+    else if (a === '--allow-empty-text') args.allowEmptyText = true;
     else if (a === '--json') args.json = true;
     else if (a === '--strict') args.strict = true;
     else if (a === '--browser') args.browser = argv[++i];
@@ -43,7 +39,7 @@ function parseArgs(argv) {
 async function runAudit() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.input) {
-    console.error('Usage: node scripts/audit-poster.mjs <input.html> [--format 3:4|4:5|9:16|1:1|16:9] [--json] [--strict]');
+    console.error('Usage: node scripts/audit-poster.mjs <input.html> [--format 3:4|4:5|9:16|1:1|16:9] [--allow-empty-text] [--json] [--strict]');
     process.exit(1);
   }
   if (args.format && !FORMAT_MAP[args.format]) {
@@ -62,6 +58,8 @@ async function runAudit() {
   }
 
   const fmt = args.format ? FORMAT_MAP[args.format] : null;
+  const probeW = fmt ? fmt.width : 2400;
+  const probeH = fmt ? fmt.height : 2400;
   const { proc, pageWsUrl } = await launchBrowser(browserPath);
   const cdp = new CDPClient(pageWsUrl);
 
@@ -70,8 +68,8 @@ async function runAudit() {
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: fmt ? fmt.width : 1400,
-      height: fmt ? fmt.height : 2200,
+      width: probeW,
+      height: probeH,
       deviceScaleFactor: 1,
       mobile: false,
     });
@@ -89,16 +87,86 @@ async function runAudit() {
 
     await waitForPosterReady(cdp, 12000);
 
+    // Measure the REAL artboard size (never silently fall back to the probe viewport!)
     const sizeRes = await cdp.send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
-        const el = document.querySelector('#poster') || document.body;
-        const r = el.getBoundingClientRect();
-        return { width: Math.round(r.width), height: Math.round(r.height) };
+        const probeW = ${probeW};
+        const probeH = ${probeH};
+        const parseDim = (el) => {
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          if (r.width > 10 && r.height > 10) return { x: r.x, y: r.y, width: Math.round(r.width), height: Math.round(r.height) };
+          return null;
+        };
+        const parseSvgExplicit = (svg) => {
+          const wAttr = svg.getAttribute('width');
+          const hAttr = svg.getAttribute('height');
+          if (wAttr && hAttr && /^\\d+(\\.\\d+)?(px)?$/.test(wAttr.trim()) && /^\\d+(\\.\\d+)?(px)?$/.test(hAttr.trim())) {
+            const w = Math.round(parseFloat(wAttr));
+            const h = Math.round(parseFloat(hAttr));
+            if (w > 10 && h > 10) {
+              const r = svg.getBoundingClientRect();
+              return { x: r.x, y: r.y, width: w, height: h };
+            }
+          }
+          const vb = svg.getAttribute('viewBox');
+          if (vb) {
+            const parts = vb.trim().split(/[\\s,]+/).map(Number);
+            if (parts.length === 4 && parts[2] > 10 && parts[3] > 10) {
+              const r = svg.getBoundingClientRect();
+              return { x: r.x, y: r.y, width: Math.round(parts[2]), height: Math.round(parts[3]) };
+            }
+          }
+          return null;
+        };
+
+        let el = document.querySelector('#poster');
+        let source = '#poster';
+        if (!el) { el = document.querySelector('[data-artboard]'); source = '[data-artboard]'; }
+        if (!el) { el = document.querySelector('main'); source = 'main'; }
+        if (!el) {
+          const svgs = Array.from(document.querySelectorAll('body > svg, body > div > svg')).filter((s) => {
+            const r = s.getBoundingClientRect();
+            return Math.max(r.width, parseFloat(s.getAttribute('width') || 0)) >= 200;
+          });
+          if (svgs.length === 1) { el = svgs[0]; source = 'svg'; }
+        }
+        if (!el) {
+          const children = Array.from(document.body.children).filter((c) => !['SCRIPT', 'STYLE'].includes(c.tagName));
+          if (children.length === 1) { el = children[0]; source = children[0].tagName.toLowerCase(); }
+        }
+        if (!el) { el = document.body; source = 'body'; }
+
+        let box = (el.tagName && el.tagName.toLowerCase() === 'svg') ? (parseSvgExplicit(el) || parseDim(el)) : parseDim(el);
+        const matchesProbeViewport = box && Math.abs(box.width - probeW) <= 2 && Math.abs(box.height - probeH) <= 2;
+
+        // If the element stretched to fill the probe viewport, try inline/computed CSS dimensions or SVG viewBox
+        if (matchesProbeViewport && source !== '#poster' && source !== '[data-artboard]') {
+          const innerSvg = el.querySelector('svg');
+          const svgBox = innerSvg ? parseSvgExplicit(innerSvg) : null;
+          if (svgBox && !(Math.abs(svgBox.width - probeW) <= 2 && Math.abs(svgBox.height - probeH) <= 2)) {
+            box = svgBox;
+            source = 'inner-svg';
+          }
+        }
+
+        return {
+          source,
+          box,
+          matchesProbeViewport: Boolean(matchesProbeViewport),
+        };
       })()`,
     });
 
-    const box = sizeRes.result.value;
+    if (!sizeRes.result || !sizeRes.result.value || !sizeRes.result.value.box) {
+      throw new Error('Could not determine poster artboard dimensions.');
+    }
+    const { source: artboardSource, box, matchesProbeViewport } = sizeRes.result.value;
+    if (box.width < 100 || box.height < 100) {
+      throw new Error(`Invalid measured artboard dimensions: ${box.width}x${box.height}px (source: ${artboardSource}).`);
+    }
+
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: fmt ? fmt.width : box.width,
       height: fmt ? fmt.height : box.height,
@@ -106,44 +174,79 @@ async function runAudit() {
       mobile: false,
     });
 
-    // Capture 1x screenshot of #poster so we can sample real rendered pixels behind every text block
+    // Re-measure after resizing viewport to exact artboard size
     const shotRes = await cdp.send('Runtime.evaluate', {
       awaitPromise: true,
       returnByValue: true,
       expression: `(async () => {
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const r = (document.querySelector('#poster') || document.body).getBoundingClientRect();
+        const sel = ${JSON.stringify(artboardSource)};
+        let el = sel === '#poster' ? document.querySelector('#poster')
+               : sel === '[data-artboard]' ? document.querySelector('[data-artboard]')
+               : sel === 'main' ? document.querySelector('main')
+               : sel === 'inner-svg' ? document.querySelector('svg')
+               : sel === 'svg' ? document.querySelector('svg')
+               : sel === 'body' ? document.body
+               : document.body.firstElementChild;
+        if (!el) el = document.body;
+        const r = el.getBoundingClientRect();
         return { x: r.x, y: r.y, width: Math.round(r.width), height: Math.round(r.height) };
       })()`,
     });
     const fb = shotRes.result.value;
+    if (!fb || fb.width < 100 || fb.height < 100) {
+      throw new Error(`Artboard collapsed after viewport resize (${fb ? `${fb.width}x${fb.height}` : 'null'}).`);
+    }
     const shot = await cdp.send('Page.captureScreenshot', {
       format: 'png',
       fromSurface: true,
-      clip: { x: fb.x, y: fb.y, width: fb.width, height: fb.height, scale: 1 },
+      clip: { x: Math.max(0, fb.x), y: Math.max(0, fb.y), width: fb.width, height: fb.height, scale: 1 },
     });
+    if (!shot || !shot.data) {
+      throw new Error('Failed to capture rendered screenshot for pixel audit.');
+    }
 
-    // Run comprehensive DOM + Pixel Contrast + Gamut + Anti-AI-Slop audit inside Chromium
+    // Run comprehensive DOM + SVG + Pixel Contrast + Gamut + Anti-AI-Slop audit inside Chromium
     const evalRes = await cdp.send('Runtime.evaluate', {
       awaitPromise: true,
       returnByValue: true,
       expression: `(async () => {
         const targetFormat = ${JSON.stringify(args.format || null)};
-        const poster = document.querySelector('#poster') || document.body;
+        const allowEmptyText = ${args.allowEmptyText ? 'true' : 'false'};
+        const artboardSource = ${JSON.stringify(artboardSource)};
+        const matchesProbeViewport = ${matchesProbeViewport ? 'true' : 'false'};
+        const sel = artboardSource;
+        let poster = sel === '#poster' ? document.querySelector('#poster')
+                   : sel === '[data-artboard]' ? document.querySelector('[data-artboard]')
+                   : sel === 'main' ? document.querySelector('main')
+                   : (sel === 'svg' || sel === 'inner-svg') ? document.querySelector('svg')
+                   : sel === 'body' ? document.body
+                   : document.body.firstElementChild;
+        if (!poster) poster = document.body;
         const pr = poster.getBoundingClientRect();
         const errors = [];
         const warnings = [];
         const advisories = [];
 
+        if (!targetFormat && matchesProbeViewport && artboardSource !== '#poster' && artboardSource !== '[data-artboard]') {
+          errors.push(\`Artboard size could not be determined independently (element "\${artboardSource}" filled the \${Math.round(pr.width)}x\${Math.round(pr.height)} probe viewport). Add id="poster" with explicit pixel width and height.\`);
+        }
+
         // Decode captured poster screenshot onto canvas for real pixel luminance & CMYK gamut sampling
         const imgObj = new Image();
-        await new Promise((res) => { imgObj.onload = res; imgObj.src = 'data:image/png;base64,${shot.data}'; });
+        await new Promise((res, rej) => {
+          imgObj.onload = res;
+          imgObj.onerror = () => rej(new Error('Failed to decode captured poster screenshot.'));
+          imgObj.src = 'data:image/png;base64,${shot.data}';
+        });
         const sc = document.createElement('canvas');
         sc.width = imgObj.width;
         sc.height = imgObj.height;
         const sctx = sc.getContext('2d');
+        if (!sctx) errors.push('Canvas 2D context unavailable for pixel contrast audit.');
         sctx.drawImage(imgObj, 0, 0);
         const pixels = sctx.getImageData(0, 0, sc.width, sc.height).data;
+        if (!pixels || pixels.length === 0) errors.push('Pixel buffer empty — could not run contrast/gamut checks.');
 
         const relLum = (r, g, b) => {
           const lin = [r, g, b].map((v) => {
@@ -154,8 +257,16 @@ async function runAudit() {
         };
         const contrastRatio = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
         const parseRGB = (str) => {
+          if (!str) return null;
           const m = str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
-          return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] !== undefined ? +m[4] : 1 } : null;
+          if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] !== undefined ? +m[4] : 1 };
+          const h = str.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+          if (h) {
+            let hex = h[1];
+            if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+            return { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16), a: 1 };
+          }
+          return null;
         };
 
         // 1. Image Asset Integrity
@@ -166,30 +277,50 @@ async function runAudit() {
         // 2. Webfonts Loaded Check + Anti-AI-Slop 2-font-family ceiling
         const loadedFonts = Array.from(document.fonts || []).filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['"]/g, ''));
         const uniqueFonts = [...new Set(loadedFonts)];
+        const failedFonts = Array.from(document.fonts || []).filter((f) => f.status === 'error').map((f) => f.family.replace(/['"]/g, ''));
+        if (failedFonts.length) {
+          errors.push(\`Webfont(s) failed to load: \${[...new Set(failedFonts)].join(', ')}\`);
+        }
+        const hasFontLink = Boolean(document.querySelector('link[href*="fonts.googleapis.com"], link[href*="fonts.bunny.net"]'));
+        if (hasFontLink && uniqueFonts.length === 0) {
+          errors.push('Declared external webfont stylesheet loaded 0 webfonts.');
+        }
         if (uniqueFonts.length > 2) {
           warnings.push(\`Exceeds 2-font-family ceiling (\${uniqueFonts.length} loaded: \${uniqueFonts.join(', ')})\`);
         }
 
-        // 3. Gather Visible Text Leaf Blocks (excluding aria-hidden decorative backdrops & .layer-backdrop-type)
-        const isExcludedEl = (el) => {
+        // 3. Gather Visible Text Leaf Blocks — HTML AND visible SVG <text>
+        const isHiddenOrDecorative = (el) => {
           let cur = el;
           while (cur && cur !== poster) {
             if (cur.getAttribute && cur.getAttribute('aria-hidden') === 'true') return true;
+            const tn = (cur.tagName || '').toLowerCase();
+            if (['defs', 'clippath', 'mask', 'pattern', 'symbol', 'script', 'style', 'title', 'desc'].includes(tn)) return true;
+            cur = cur.parentElement;
+          }
+          return false;
+        };
+
+        const isBackdropOnly = (el) => {
+          let cur = el;
+          while (cur && cur !== poster) {
             if (cur.classList && cur.classList.contains('layer-backdrop-type')) return true;
-            if (cur.namespaceURI === 'http://www.w3.org/2000/svg') return true;
             cur = cur.parentElement;
           }
           return false;
         };
 
         const textNodes = [];
+        // 3a. HTML text nodes (skip SVG namespace here; handled cleanly in 3b)
         const walker = document.createTreeWalker(poster, NodeFilter.SHOW_TEXT);
         let node;
         while ((node = walker.nextNode())) {
           const txt = node.textContent.replace(/\\s+/g, ' ').trim();
           if (!txt) continue;
           const el = node.parentElement;
-          if (!el || ['SCRIPT', 'STYLE', 'TITLE', 'DEFS'].includes(el.tagName) || isExcludedEl(el)) continue;
+          if (!el || el.namespaceURI === 'http://www.w3.org/2000/svg') continue;
+          if (['SCRIPT', 'STYLE', 'TITLE', 'DEFS'].includes(el.tagName)) continue;
+          if (isHiddenOrDecorative(el) || isBackdropOnly(el)) continue;
           const cs = getComputedStyle(el);
           if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) continue;
           const range = document.createRange();
@@ -198,6 +329,7 @@ async function runAudit() {
           if (!rects.length) continue;
           const bbox = range.getBoundingClientRect();
           textNodes.push({
+            kind: 'html',
             text: txt,
             tag: el.tagName,
             fontSize: parseFloat(cs.fontSize),
@@ -211,52 +343,87 @@ async function runAudit() {
           });
         }
 
-        // Factor visible SVG display <text> (outside <defs>/<clipPath>) and 3D WebGL #title-3d canvas into display scale
-        const svgTexts = Array.from(poster.querySelectorAll('svg text')).filter((t) => {
-          if (!t.textContent.trim()) return false;
-          let cur = t;
-          while (cur && cur !== poster) {
-            if (cur.tagName === 'defs' || cur.tagName === 'clipPath' || cur.getAttribute('aria-hidden') === 'true') return false;
-            cur = cur.parentElement;
-          }
-          return true;
+        // 3b. Visible SVG <text> elements (never double-count child <tspan>)
+        const svgTextEls = Array.from(poster.querySelectorAll('svg text')).filter((t) => {
+          if (!t.textContent || !t.textContent.replace(/\\s+/g, ' ').trim()) return false;
+          if (isHiddenOrDecorative(t)) return false;
+          const cs = getComputedStyle(t);
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) >= 0.1;
         });
-        const svgFontSizes = svgTexts.map((t) => parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize || 0));
-        const title3d = poster.querySelector('#title-3d');
-        const title3dPx = title3d ? Math.round(title3d.getBoundingClientRect().height * 0.68) : 0;
-        // Include semantic non-aria-hidden display headings inside .layer-backdrop-type (2.5D interlock headlines)
+        for (const t of svgTextEls) {
+          const txt = t.textContent.replace(/\\s+/g, ' ').trim();
+          const cs = getComputedStyle(t);
+          const r = t.getBoundingClientRect();
+          if (r.width <= 1 || r.height <= 1) continue;
+          const rawFs = parseFloat(t.getAttribute('font-size') || cs.fontSize || 0);
+          // Scale fontSize approximately to rendered CSS px if inside a scaled viewBox
+          const svgRoot = t.ownerSVGElement;
+          let effFs = rawFs;
+          if (svgRoot) {
+            const vb = svgRoot.viewBox && svgRoot.viewBox.baseVal;
+            const sr = svgRoot.getBoundingClientRect();
+            if (vb && vb.width > 0 && sr.width > 0) {
+              effFs = rawFs * (sr.width / vb.width);
+            }
+          }
+          const fillAttr = t.getAttribute('fill');
+          const colorStr = (fillAttr && !fillAttr.startsWith('url(')) ? fillAttr : cs.fill;
+          textNodes.push({
+            kind: 'svg',
+            text: txt,
+            tag: 'SVG:TEXT',
+            fontSize: effFs,
+            fontFamily: cs.fontFamily,
+            color: colorStr,
+            bgColor: 'rgba(0, 0, 0, 0)',
+            tabular: cs.fontVariantNumeric,
+            rect: { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height },
+            lineCount: 1,
+            el: t,
+          });
+        }
+
+        // Factor semantic non-aria-hidden display headings inside .layer-backdrop-type (2.5D interlock headlines)
         const backdropHeadings = Array.from(poster.querySelectorAll('.layer-backdrop-type h1, .layer-backdrop-type h2, .layer-backdrop-type .hero-title')).filter((el) => {
           if (!el.textContent || !el.textContent.trim()) return false;
-          let cur = el;
-          while (cur && cur !== poster) {
-            if (cur.getAttribute && cur.getAttribute('aria-hidden') === 'true') return false;
-            cur = cur.parentElement;
-          }
+          if (isHiddenOrDecorative(el)) return false;
           const cs = getComputedStyle(el);
           return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) >= 0.1;
         });
         const backdropHeadingSizes = backdropHeadings.map((el) => parseFloat(getComputedStyle(el).fontSize || 0));
+        const backdropWords = backdropHeadings.map((el) => el.textContent.replace(/\\s+/g, ' ').trim());
 
-        const allWords = textNodes.map((n) => n.text).join(' ').split(/\\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+        const title3d = poster.querySelector('#title-3d');
+        const title3dPx = title3d ? Math.round(title3d.getBoundingClientRect().height * 0.68) : 0;
+
+        // Word count includes HTML text + SVG <text> + semantic 2.5D headings
+        const allTextCombined = [...textNodes.map((n) => n.text), ...backdropWords].join(' ');
+        const allWords = allTextCombined.split(/\\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
         const wordCount = allWords.length;
-        if (wordCount > 85) warnings.push(\`Word count (\${wordCount}) exceeds 85-word poster ceiling (ideal 50-75).\`);
+        const svgWordCount = textNodes.filter((n) => n.kind === 'svg').map((n) => n.text).join(' ').split(/\\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+
+        if (wordCount === 0 && !allowEmptyText) {
+          errors.push('Zero readable text detected (HTML + SVG). Audit cannot verify copy, hierarchy, or contrast.');
+        } else if (wordCount > 85) {
+          warnings.push(\`Word count (\${wordCount}) exceeds 85-word poster ceiling (ideal 50-75).\`);
+        }
 
         // Em dash check
         const emDashes = textNodes.filter((n) => n.text.includes('\\u2014')).map((n) => n.text);
         if (emDashes.length) warnings.push(\`Em dash (—) found in copy: "\${emDashes[0].slice(0, 48)}"\`);
 
         // Scale ratio check (max display font vs lower-quartile body copy font)
-        const sizes = [...textNodes.map((n) => n.fontSize), ...svgFontSizes, ...backdropHeadingSizes, title3dPx].filter((s) => s > 0).sort((a, b) => a - b);
+        const sizes = [...textNodes.map((n) => n.fontSize), ...backdropHeadingSizes, title3dPx].filter((s) => s > 0).sort((a, b) => a - b);
         const maxFont = sizes.length ? sizes[sizes.length - 1] : 0;
         const bodyFont = sizes.length ? sizes[Math.floor(sizes.length * 0.25)] : 0;
         const scaleRatio = bodyFont > 0 ? +(maxFont / bodyFont).toFixed(2) : 0;
-        if (scaleRatio > 0 && scaleRatio < 3.0) {
+        if (sizes.length > 0 && scaleRatio < 3.0) {
           warnings.push(\`Display-to-body scale ratio is \${scaleRatio}x (target >= 3.0x).\`);
         }
 
-        // Check tabular-nums on numeric prices / hours
+        // Check tabular-nums on numeric prices / hours (skip SVG text where CSS tabular-nums often isn't applied)
         const numRegex = /(₱|\\$|¥|€|\\d{2}:\\d{2})/;
-        const missingTabular = textNodes.filter((n) => numRegex.test(n.text) && !n.tabular.includes('tabular-nums'));
+        const missingTabular = textNodes.filter((n) => n.kind === 'html' && numRegex.test(n.text) && !n.tabular.includes('tabular-nums'));
         if (missingTabular.length) warnings.push(\`Numeric price/time without tabular-nums: "\${missingTabular[0].text}"\`);
 
         // Clipping / overflow outside #poster
@@ -266,7 +433,7 @@ async function runAudit() {
             clipped.push(\`"\${n.text.slice(0, 28)}" (\${Math.round(n.rect.x)},\${Math.round(n.rect.y)})\`);
           }
         }
-        if (clipped.length) errors.push(\`Text clipped outside #poster bounds: \${clipped.join('; ')}\`);
+        if (clipped.length) errors.push(\`Text clipped outside artboard bounds: \${clipped.join('; ')}\`);
 
         // 9:16 Story UI Safe Zone check (top 180px profile header / bottom 240px caption+CTA bar)
         if (targetFormat === '9:16') {
@@ -287,7 +454,7 @@ async function runAudit() {
         const allEls = Array.from(poster.querySelectorAll('*'));
         for (const el of allEls) {
           if (el.children.length > 0 || (el.textContent && el.textContent.trim())) continue;
-          if (isExcludedEl(el)) continue;
+          if (isHiddenOrDecorative(el)) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 4 || r.width > 16 || r.height < 4 || r.height > 16) continue;
           const cs = getComputedStyle(el);
@@ -326,8 +493,9 @@ async function runAudit() {
         }
         if (collisions.length) warnings.push(\`Text block collisions: \${collisions.slice(0, 3).join('; ')}\`);
 
-        // Rendered pixel WCAG contrast audit (uses opaque badge/pill bg when present, else samples poster canvas behind element)
+        // Rendered pixel WCAG contrast audit (fail explicitly if pixel sample cannot be obtained)
         const lowContrast = [];
+        let contrastUnchecked = 0;
         for (const n of textNodes) {
           const rgb = parseRGB(n.color);
           if (!rgb || rgb.a < 0.3) continue;
@@ -343,19 +511,25 @@ async function runAudit() {
             const x1 = Math.min(sc.width - 1, Math.round(n.rect.x + n.rect.w + pad));
             const y0 = Math.max(0, Math.round(n.rect.y - pad));
             const y1 = Math.min(sc.height - 1, Math.round(n.rect.y + n.rect.h + pad));
-            const step = Math.max(4, Math.round((x1 - x0) / 10));
-            for (let sx = x0; sx <= x1; sx += step) {
-              for (const sy of [y0, y1]) {
-                const idx = (sy * sc.width + sx) * 4;
-                samples.push(relLum(pixels[idx], pixels[idx + 1], pixels[idx + 2]));
+            if (x1 > x0 && y1 > y0) {
+              const step = Math.max(4, Math.round((x1 - x0) / 10));
+              for (let sx = x0; sx <= x1; sx += step) {
+                for (const sy of [y0, y1]) {
+                  const idx = (sy * sc.width + sx) * 4;
+                  if (idx >= 0 && idx + 2 < pixels.length) {
+                    samples.push(relLum(pixels[idx], pixels[idx + 1], pixels[idx + 2]));
+                  }
+                }
               }
             }
             if (samples.length) {
               samples.sort((a, b) => a - b);
               bgLum = samples[Math.floor(samples.length / 2)];
+            } else {
+              contrastUnchecked++;
+              continue;
             }
           }
-          if (bgLum === null) continue;
           const ratio = contrastRatio(fgLum, bgLum);
           const minRequired = n.fontSize >= 22 ? 3.0 : 3.8;
           if (ratio < minRequired) {
@@ -363,6 +537,7 @@ async function runAudit() {
           }
         }
         if (lowContrast.length) warnings.push(\`Low rendered contrast: \${lowContrast.slice(0, 3).join('; ')}\`);
+        if (contrastUnchecked > 0) errors.push(\`Could not sample background pixels for \${contrastUnchecked} text element(s).\`);
 
         // CMYK out-of-gamut neon sampler (scan 16px stride across rendered poster)
         let neonLime = 0, neonCobalt = 0, neonPink = 0, totalSamples = 0;
@@ -376,16 +551,20 @@ async function runAudit() {
             if (r > 225 && b > 155 && g < 110) neonPink++;
           }
         }
-        if (neonLime / totalSamples > 0.008) advisories.push('Out-of-gamut acid chartreuse detected: use Pantone 809 C / Risograph Fluoro spot ink for offset print.');
-        if (neonCobalt / totalSamples > 0.015) advisories.push('Out-of-gamut electric cobalt detected: use Pantone 2728 C / Reflex Blue spot plate for offset print.');
-        if (neonPink / totalSamples > 0.01) advisories.push('Out-of-gamut neon magenta detected: use Pantone 806 C / Risograph Fluoro Pink spot ink for offset print.');
+        if (totalSamples > 0) {
+          if (neonLime / totalSamples > 0.008) advisories.push('Out-of-gamut acid chartreuse detected: use Pantone 809 C / Risograph Fluoro spot ink for offset print.');
+          if (neonCobalt / totalSamples > 0.015) advisories.push('Out-of-gamut electric cobalt detected: use Pantone 2728 C / Reflex Blue spot plate for offset print.');
+          if (neonPink / totalSamples > 0.01) advisories.push('Out-of-gamut neon magenta detected: use Pantone 806 C / Risograph Fluoro Pink spot ink for offset print.');
+        }
 
         return {
           format: targetFormat,
+          artboardSource,
           dimensions: { width: Math.round(pr.width), height: Math.round(pr.height) },
           imagesCount: imgs.length,
           loadedFonts: uniqueFonts,
           wordCount,
+          svgWordCount,
           maxFontPx: Math.round(maxFont),
           bodyFontPx: Math.round(bodyFont),
           scaleRatio,
@@ -397,15 +576,22 @@ async function runAudit() {
       })()`,
     });
 
+    if (evalRes.exceptionDetails) {
+      throw new Error(`Audit script exception: ${evalRes.exceptionDetails.text}`);
+    }
     const report = evalRes.result.value;
+    if (!report) {
+      throw new Error('Audit returned empty report.');
+    }
+
     if (args.json) {
       console.log(JSON.stringify(report, null, 2));
     } else {
       console.log(`\n=== SENIOR POSTER QA AUDIT: ${path.basename(inputPath)} ===`);
-      console.log(`Artboard    : ${report.dimensions.width}x${report.dimensions.height}px${report.format ? ` (format ${report.format})` : ''}`);
+      console.log(`Artboard    : ${report.dimensions.width}x${report.dimensions.height}px (source: ${report.artboardSource}${report.format ? `, format ${report.format}` : ''})`);
       console.log(`Webfonts    : ${report.loadedFonts.join(', ') || '(none)'}`);
       console.log(`Images      : ${report.imagesCount} decoded`);
-      console.log(`Copy Count  : ${report.wordCount} words (target <= 75)`);
+      console.log(`Copy Count  : ${report.wordCount} words (${report.svgWordCount} SVG, target <= 75)`);
       console.log(`Type Ratio  : ${report.scaleRatio}x (${report.maxFontPx}px display / ${report.bodyFontPx}px body)`);
       if (report.errors.length) {
         console.log(`\nERRORS (${report.errors.length}):`);
@@ -433,6 +619,6 @@ async function runAudit() {
 }
 
 runAudit().catch((err) => {
-  console.error(err);
+  console.error(`[FAIL] Audit aborted: ${err.message}`);
   process.exit(1);
 });

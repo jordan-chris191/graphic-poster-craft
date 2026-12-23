@@ -173,13 +173,14 @@ async function exportPoster() {
 
     if (args.bleed) {
       // Pre-Press Print Sheet: 3mm bleed extension + 56px slug with corner crop marks, registration targets & CMYK strip
-      const bleedPx = 18; // 3mm at 1x -> 36px at 2x
+      const bleedPx = 18; // 3mm at 1x -> 36px at 2x (note: printed sheet DPI reported in handoff note)
       const slugPx = 56;
       const sheetW = finalBox.width + slugPx * 2;
       const sheetH = finalBox.height + slugPx * 2;
       pdfTargetW = sheetW;
       pdfTargetH = sheetH;
       const bleedPath = `${outBase}.print-bleed.png`;
+      const handoffPath = `${outBase}.print-notes.txt`;
 
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: sheetW,
@@ -279,6 +280,34 @@ async function exportPoster() {
       });
       fs.writeFileSync(bleedPath, Buffer.from(bleedShot.data, 'base64'));
       console.log(`Exported pre-press print sheet (3mm bleed + crop marks) -> ${bleedPath}`);
+
+      const printWIn = (finalBox.width / 96).toFixed(2);
+      const printHIn = (finalBox.height / 96).toFixed(2);
+      const outPxW = finalBox.width * args.scale;
+      const outPxH = finalBox.height * args.scale;
+      const dpiNote = args.paper === 'a4'
+        ? `At A4 (8.27x11.69in): ~${Math.round(outPxW / 8.27)}x${Math.round(outPxH / 11.69)} DPI`
+        : args.paper === 'a3'
+        ? `At A3 (11.69x16.54in): ~${Math.round(outPxW / 11.69)}x${Math.round(outPxH / 16.54)} DPI`
+        : `At 300 DPI: max sharp print size is ${(outPxW / 300).toFixed(2)}x${(outPxH / 300).toFixed(2)} in (use --scale 3 or 4 for larger posters)`;
+      const handoff = [
+        `PRINTER HANDOFF NOTES — ${path.basename(inputPath)}`,
+        `==================================================`,
+        `Trim size (CSS @ 96 px/in): ${finalBox.width}x${finalBox.height} px (${printWIn}x${printHIn} in)`,
+        `Bleed: 3mm (${bleedPx * args.scale}px exported) — extend background art past crop marks`,
+        `Safe margin: keep critical text/logos at least 5-10mm inside trim line`,
+        `Exported raster resolution: ${outPxW}x${outPxH} px (scale ${args.scale}x)`,
+        `${dpiNote}`,
+        ``,
+        `WHAT THE PRINTER MUST STILL HANDLE:`,
+        `1. Color conversion: HTML/CSS exports are sRGB. Convert to your press CMYK ICC profile (e.g. Coated FOGRA39 / GRACoL) and soft-proof deep blacks and vivid accents.`,
+        `2. Rich black & spot inks: Replace heavy dark fills with press-approved rich black and swap out-of-gamut neons for Pantone spot inks if required.`,
+        `3. Transparency flattening: Flatten SVG/CSS grain, blend modes, and shadows if printing on legacy RIPs.`,
+        `4. Paper stock & trim verification: Check grain/halftone visibility on a physical proof before full run.`,
+        ``,
+      ].join('\n');
+      fs.writeFileSync(handoffPath, handoff);
+      console.log(`Exported printer handoff note -> ${handoffPath}`);
     }
 
     if (args.pdf) {
