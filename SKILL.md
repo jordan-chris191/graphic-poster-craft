@@ -29,13 +29,19 @@ Embrace **restraint (*Kanso*)** and **active negative space (*Ma* — 間)**: re
    - **Synthesize into an original concept**: Combine principles across multiple references tailored to the brief — never copy a single reference poster 1:1.
    - **Skip condition**: Only skip when the user has already provided explicit inspiration/reference poster images to match, or when working offline without web search access.
 
-2. **Lock the Concept, Visual Metaphor, and Spatial Blueprint**
+2. **Fine-Tune the User's Brief Like a Senior Art Director**
 
-   Consult [references/art-direction-and-critique.md](./references/art-direction-and-critique.md) and extract four senior anchors before touching code:
+   Right after research, consult Section 0.5 of [references/art-direction-and-critique.md](./references/art-direction-and-critique.md#05-senior-art-director-prompt-fine-tuning-client-to-studio-translation). **Treat the user as a client with zero graphic design experience:** never expect them to specify fonts, grids, lighting, depth planes, color ratios, or print effects, and never overwhelm them with design jargon.
 
-   - **Core Message**: One idea stated in 2 to 6 words for the headline.
-   - **Visual Hook / Metaphor**: One memorable graphic mechanism (material interruption, typographic photo-masking, scale inversion, chiaroscuro *Ma*, or kinetic 3D sculpture).
-   - **Emotional Register**: The exact feeling the viewer should experience first (quiet culinary craft, architectural stillness, electric urgency, or precision engineering).
+   Upgrade the user's raw prompt into an agency-grade **Creative Brief** before touching code or `image-generator`:
+
+   - **Core Message & Punchy Copy:** Distill vague or wordy requests into a sharp 2 to 6 word headline and clean supporting details (ask only for missing factual details like date, price, or handle—never design specs).
+   - **Visual Hook & 3-Plane World:** Invent the concrete visual metaphor (material interruption, typographic photo-masking, scale inversion, chiaroscuro *Ma*, or kinetic 3D sculpture), supporting objects, and depth planes that make the poster unforgettable.
+   - **Mood, Color & Typography Translation:** Translate plain feelings (*"cool"*, *"luxury"*, *"edgy"*, *"cozy"*) into a concrete emotional register, authentic 2-font pairing, 60-30-10 palette, and tactile or optical finish.
+   - **Plain-English Client Communication:** When explaining the direction or finished poster to the user, speak in clear, everyday visual terms (mood, focus, warmth, readability, print feel)—never dump technical jargon unless they ask.
+
+   Then lock the production specs inside the brief:
+
    - **Viewing Context**: Distance and format — single poster (`3:4` social/print at `1080x1440`, `4:5` portrait at `1080x1350`, `9:16` story at `1080x1920`, `1:1` square, `16:9` banner, `--bleed` pre-press 300 DPI sheet) or multi-format **Campaign Pack** ([references/campaign-pack-architecture.md](./references/campaign-pack-architecture.md)).
    - **Production Mode**: Choose Mode A (Real Photo), Mode B (Pure Code), or Mode C (Hybrid AI-Art + Code-Type, [references/hybrid-ai-art-mode.md](./references/hybrid-ai-art-mode.md)).
    - **Brand Kit Persistence (Optional)**: For repeat clients or campaign series, extract persistent brand tokens (`brand.json`, `brand-tokens.css`, transparent `logo.png`) via `node scripts/extract-brand.mjs` — see [references/brand-kit-and-batch.md](./references/brand-kit-and-batch.md).
@@ -110,6 +116,7 @@ Showcase reference implementations live in `examples/`:
 
 - **Template Cloning (Same Skeleton, Different Colors)**: Unless the user explicitly asks for a matching billboarding series, NEVER reuse the previous poster's layout skeleton, element positions, or motif stack. Change the composition archetype, paper stock, typography voice, and framing devices so every poster feels genuinely original.
 - **AI-Slop & SaaS-UI Tropes**: Never build posters that look like dark-mode web landing pages — ban glowing "live status dots" (`●`) beside locations/headers, clickable-looking web CTA buttons with arrow icons, SaaS `01 / 02 / 03` feature rows, corny `SYS.QA //` HUD pills, and vague AI hype slogans (*"Built to Dominate"*). Also never paste a lighting-mismatched or redundant product cutout on top of a photo that already shows that hardware. See the Anti-AI-Slop section in [references/art-direction-and-critique.md](./references/art-direction-and-critique.md).
+- **Fake "Design Garnish" & Stiff Boxiness**: Never pad a poster with invented codes (`FIG.01`, `CAT. DND-010`, `INK 02`, `LP 10`, `ELEV. //`, bogus coordinates), compulsive `//` separators, or decorative fake barcodes; never scatter tiny filler squares (`■`) or interior crosshair/registration circles (`⊕`) inside the artwork (registration marks belong only outside the trim line in `--bleed`); avoid trapping every photo, halftone, and text block inside rigid `2px` box cages — let open margins, organic edges, overlapping cutouts, and soft tonal transitions breathe; and never render chunky `10px+` polka-dot halftones — use fine micro-stipple pitch (`2.5px–4.5px`) fading softly into the paper stock. See Section 4 of [references/art-direction-and-critique.md](./references/art-direction-and-critique.md).
 - **Horror Vacui (Fear of Empty Space)**: Filling quiet margins with floating 3D rings, particles, dashed circles, tilted stickers, or filler shapes makes a poster look immediately amateur/AI-generated. Protect negative space fiercely.
 - **Horizontal-Hairline Sandwich Fatigue**: Never default to identical top-and-bottom horizontal divider lines framing a centered subject. Break symmetry with asymmetric crops, vertical edge indices, masked display typography, or diagonal tension.
 - **Dry Lone-Object 3D Void**: Never leave a single Three.js object floating alone on a blank flat background. Build a 3-plane emotional world (blurred atmospheric background + supporting midground props/plinths + soft foreground DOF bokeh + optical blur/masking/halation).

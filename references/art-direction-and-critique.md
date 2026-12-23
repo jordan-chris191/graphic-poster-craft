@@ -41,6 +41,31 @@ Skip online inspiration research only when:
 
 ---
 
+## 0.5. Senior Art Director Prompt Fine-Tuning (Client-to-Studio Translation)
+
+Assume the user has **zero graphic design training**. Most people know the *feeling* they want or what they are promoting, not how to write a design brief. Your job is to act as their **Senior Art Director** — taking a casual, one-sentence idea and silently upgrading it into a complete, studio-ready creative brief *before* generating any artwork, AI plate, or code.
+
+- **Don't push design decisions back on the client.** Never ask the user to choose fonts, grids, lighting angles, depth planes, color ratios, or print textures. Make the strongest editorial choice yourself using your Step 1 research. (Only ask quick, plain-English questions when real-world *facts* are missing, such as date, price, address, or brand name.)
+- **Translate feelings into craft.** Map everyday words (*"cool"*, *"clean"*, *"luxury"*, *"cozy"*, *"edgy"*, *"bold"*) into concrete composition, lighting, color balance, typography voice, and tactile materiality.
+- **Tighten the copy.** Rewrite wordy requests or hype clichés into a sharp 2 to 6 word headline, brief supporting context, and one clear detail or action.
+
+### Before → After Prompt Fine-Tuning Table
+
+| Casual Client Prompt | Plain-English Direction | Upgraded Senior Art Director Brief |
+| :--- | :--- | :--- |
+| *"make me a ramen poster"* | Warm, appetizing, late-night Tokyo craft that makes you crave a bowl immediately. | **Headline:** `MIDNIGHT BROTH` (or brand name) + 1 short line for hours/location. **Visual Hook & 3-Plane World:** Dark charred-cedar tavern mood; blurred warm noren curtain and rising backlit steam behind, razor-sharp ceramic bowl with glistening amber broth, ajitama egg, and lifted noodles in the midground, soft blurred chopsticks edge in the foreground. **Lighting & Finish:** Warm tungsten side-light against deep charcoal shadow (60% warm charcoal, 30% aged cream paper/ink, 10% rich chili-amber accent), fine matte film grain, expressive Japanese editorial serif paired with a clean modern sans. **Mode:** Mode C text-free AI plate + code-rendered type (or Mode A if real food photos are provided). |
+| *"gaming pc poster for my fb page"* | Sharp, trustworthy custom-build look that feels like real craftsmanship, not a cheesy neon ad. | **Headline:** `CUSTOM GAMING PCS` + clean supporting line (*"Built to spec · Local warranty"*) and plain contact handle/address (no fake buttons or status dots). **Visual Hook & 3-Plane World:** Low-key studio workshop vibe; dark softly blurred steel-and-glass backdrop with subtle light streak, razor-sharp angled glass tower hero showing clean cable routing flanked by matte anodized heatsink and braided cable detail, soft out-of-focus foreground glass reflection. **Lighting & Finish:** Crisp cool rim-light with controlled single accent hue (60% deep matte graphite, 30% brushed silver/off-white ink, 10% electric copper or ice-blue accent), subtle satin print texture, tight industrial grotesque headline paired with clean tabular-number spec line. **Mode:** Mode A real shop photo or Mode C clean text-free hero plate + crisp code-rendered copy at `4:5` / `3:4` Facebook feed format. |
+| *"kanye donda brutalist poster"* | Stark, monumental, quiet, and slightly unsettling — heavy silence that commands attention. | **Headline:** Minimal uppercase `DONDA` + sparse factual date/venue/album line tucked cleanly along an outer margin. **Visual Hook & 3-Plane World:** Chiaroscuro stillness (*Ma*) with 50%+ quiet black-charcoal space; textured concrete/plaster atmospheric wash behind, a stark off-center architectural silhouette or sculptural monolith caught in one harsh overhead shaft of light, faint soft grain/vignette foreground veil pulling the eye inward. **Lighting & Finish:** Near-monochrome matte lift (60% washed obsidian charcoal, 30% raw stone gray, 10% bone-white ink), subtle archival newsprint grain and harsh directional shadow, severe condensed brutalist sans paired with tiny understated editorial caption type. **Mode:** Mode B pure-code sculptural/typographic composition or Mode C text-free monumental chiaroscuro plate + code-rendered type. |
+
+### Plain-English Client Rule
+
+When sharing your planned direction, asking a clarifying question, or presenting the finished poster to the user, **speak like a friendly, confident Senior Art Director talking to a business owner or creator — never like a textbook or developer console.**
+
+- **Talk about:** *mood, main focus, warmth vs. coolness, breathing room, how easy it is to read at a glance, and the paper/print feel* (for example: *"I darkened the background so the glowing bowl pops first, kept the title big and clean in the quiet top corner so it reads in one second on a phone, and gave it a soft matte paper finish instead of a glossy digital look."*).
+- **Save for internal execution (unless the user asks):** CSS/HTML/SVG mechanics, `oklch()`, `feColorMatrix`, `background-clip`, CDP export flags, BiRefNet matting, tracking/leading numbers, and `tabular-nums`.
+
+---
+
 ## 1. The One-Idea Concept Framework (Before Touching Code)
 
 Every memorable poster starts with **one sharp visual hook** that makes the viewer pause in under one second. Choose one conceptual mechanism before selecting colors or effects:
@@ -99,6 +124,10 @@ Print and social posters must read like **authentic graphic design** (Photoshop 
 - **No Web UI Buttons or Boxed Arrow Icons:** Posters are not clickable web pages. Replace web pill buttons (`[ MESSAGE US [->] ]`) with bold typographic closing lockups, editorial rules, or physical print stamps/coupons.
 - **No SaaS `01 / 02 / 03` Feature Columns or Corny HUD Pills:** Avoid numbered 3-column landing-page feature rows (`01 ... 02 ... 03 ...`), generic `SYS.QA // 100% VERIFIED` cyber-jargon pills, and glowing circuit-trace node backgrounds. Use clean hairline index strips or pure editorial typography.
 - **No Redundant or Lighting-Mismatched Cutouts:** Never slap a flatly lit studio cutout (e.g., a loose GPU shot under white studio softboxes) on top of a moody dark-lit scene that already contains that hardware. Only composite cutouts when their **key-light direction, shadow hardness, color temperature, and narrative role** genuinely belong to the same physical world.
+- **No Fake "Archive/Tech" Garnish, Double-Slash Spam (`//`), or Decorative Barcodes:** Never invent random filler letters, numbers, or codes (`FIG.01`, `CAT. DND-010`, `INK 02`, `LP 10`, `ELEV. //`, bogus coordinates), compulsive double slashes (`//`), or decorative fake barcodes to make a layout look "designed." Include catalog numbers, coordinates, or barcodes *only* when they are real, brief-supplied information.
+- **No Decorative Corner Micro-Squares (`■`) or Interior Crosshair/Registration Circles (`⊕`):** Stop scattering tiny random red/black squares (`■`) or crosshair/registration symbols (`⊕`) inside the poster canvas as visual filler. Pre-press registration marks and bullseyes belong *exclusively* outside the trim line in `--bleed` exports, never as interior decoration.
+- **No Stiff Box-Prison Geometry:** Avoid rigid, overly geometric layouts where every photo, halftone, and text block is trapped inside `2px` bordered rectangular cages. Break boxed monotony with open margins, organic edges, overlapping cutouts, and soft tonal transitions so elements and negative space breathe naturally.
+- **Fine Micro-Stipple Halftones Only (Never Chunky Polka Dots):** Never render coarse polka-dot halftones (`10px+` giant dots) or trap halftones inside hard rectangular borders. Authentic print halftones use a fine micro-stipple pitch (`2.5px–4.5px`) fading softly into the paper stock.
 - **No Generic AI Copywriting Clichés:** Replace hollow hype headlines (*"Built to Dominate"*, *"Elevate Your Experience"*, *"Unleash the Future"*) with concrete, direct commercial clarity (*"Custom Gaming PCs"*, *"Hand-Pulled Ramen"*, *"Same-Day Fold & Press"*).
 
 ---

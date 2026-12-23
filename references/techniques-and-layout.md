@@ -25,13 +25,13 @@ Use these structural and technical methods to translate an art direction into a 
 
 - **Aggressive Scale Ratios**: Maintain at least a 3:1 to 6:1 size ratio between display headline and supporting copy.
 - **Liquid vs. Rigid Contrast**: Pair one expressive display voice (bubbly, condensed, distressed, or calligraphic) with one disciplined utility voice (geometric sans or monospace).
-- **Tabular Precision**: Apply `font-variant-numeric: tabular-nums` to prices, dates, times, and technical codes.
+- **Tabular Precision**: Apply `font-variant-numeric: tabular-nums` to prices, dates, times, and real brief-supplied reference numbers (never invented fake codes).
 - **Optical Tightening**: Tighten line-height (`0.85` to `0.98`) on all-caps display headlines and open letter-spacing (`0.08em` to `0.18em`) on small uppercase kicker labels.
 
 ## 4. Tactile Surface Techniques in Code
 
 - **Ribbed Glass Block Effect**: Layer vertical repeating semi-transparent linear gradients with subtle `backdrop-filter: blur()` and horizontal SVG displacement (`feDisplacementMap`) to simulate architectural privacy glass.
-- **45-Degree Halftone Screening**: Convert grayscale luminance values into rotated grid circles on HTML5 Canvas for authentic zine/risograph print feel.
+- **45-Degree Halftone Screening**: Convert grayscale luminance values into a fine micro-stipple rotated dot grid (`2.5px–4.5px` pitch) on HTML5 Canvas that fades softly into the paper stock for an authentic zine/risograph print feel. Never render chunky `10px+` polka dots or trap halftones inside rigid bordered rectangles.
 - **Die-Cut Sticker Contours**: Wrap vector icons or transparent cutouts with a thick uniform outer stroke (`stroke-width: 8px` to `14px`, `stroke-linejoin: round`) plus a tight offset drop shadow and slight tilt (`-12deg` to `12deg`).
 - **Print Grain and Paper Texture**: Overlay an inline SVG `<feTurbulence type="fractalNoise">` filter at `4%` to `9%` opacity with `mix-blend-mode: overlay` or `multiply` to break up sterile flat digital gradients.
 - **Foil and Emboss Cues**: Simulate print finishes digitally using tight specular highlights (`1px` light top-bevel + dark bottom-bevel) or angled metallic linear gradients for luxury badges and borders.
