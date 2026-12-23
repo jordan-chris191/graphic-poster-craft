@@ -1,73 +1,69 @@
-# Typography Selection, Cultural Fit, and Anti-Slop Pairing Guide
+# Evidence-Based Poster Typography & Font Pairing System
 
-Typography is 50% of a poster's emotional signal. A single wrong font choice—even on a great layout—immediately makes a poster look amateur or AI-generated.
-
----
-
-## 1. The Four Non-Negotiable Rules
-
-1. **Maximum Two Typefaces (One Voice + One Workhorse):** One expressive headline/display voice paired with one quiet, neutral utility font for dates, addresses, and details. (For bilingual posters such as Japanese + English, pick a matched CJK + Latin pair that shares stroke contrast and mood.)
-2. **Cultural & Domain Alignment First:** Never pick a font just because it looks "trendy." Its historical and cultural voice must belong to the subject matter.
-3. **Optical Size & Contrast Discipline:** Use display cuts (`Playfair Display`, `Bodoni Moda`, `Shippori Mincho`, `Anton`) at monumental scale only. Never shrink high-contrast display serifs into 14px body text—they fracture and lose legibility.
-4. **Manual Optical Tuning at Poster Scale:** Auto-spacing breaks down above `96px`. Always tune `letter-spacing`, `line-height` (`0.84–0.96` for display), and optical kerning (`font-kerning: normal; font-feature-settings: "kern" 1;`).
+Typography carries 50% of a poster's emotional signal. Ground every font decision in **empirical vision science, neuroscience, and real-world design network data**—never guesswork or trends.
 
 ---
 
-## 2. Domain-to-Font Selection Matrix
+## 1. Five Research-Backed Hard Rules (Check Before Picking Any Font)
 
-Choose fonts by **subject matter and cultural voice**, not by generic templates:
+1. **The 2-Font / "One Diva Per Page" Cap (*Nature Scientific Reports*, 2024; *Fonts In Use*):**
+   - Default to **2 font families** (matching the empirical 2.05-font real-world average): **1 expressive display face** that carries the emotional voice + **1 calm, neutral grotesk, serif, or monospace** that organizes facts.
+   - Never pair two loud display fonts or two nearly identical sans-serifs.
+   - Only allow a **3rd font** if it is a dedicated `monospace` for technical metadata (dates, codes, specs) or part of a unified superfamily (e.g., `IBM Plex`, `Source`, `Special Gothic`).
 
-| Domain / Subject | Primary Display Voice | Supporting Utility Voice | Why It Works |
+2. **Distance Legibility Rule (*Applied Ergonomics*, Beier et al., 2021):**
+   - High stroke-contrast bold fonts significantly impair letter recognition at poster-reading distances (2–3.5 m, *p* < .001) because thin hairlines visually fragment.
+   - **Hard rule:** Restrict extreme high-contrast serifs (e.g., `Bodoni Moda`, `Gloock`, `Playfair Display`, `Cormorant Garamond`, Didone faces) to **massive display headlines (`>= 64px`) only**. Never set dates, venues, schedules, or subtitles (`< 28–32px`) in high-contrast hairline fonts—always use low-to-medium stroke contrast for secondary copy.
+
+3. **Geometric Pairing Harmony:**
+   - **X-Height Match (`0.90–1.10` ratio):** Match lowercase x-heights between primary and secondary faces; if a display serif has a smaller x-height than its sans partner, compensate with size.
+   - **Avoid the Stroke-Contrast Uncanny Valley:** Commit either to **Harmonic Pairing** (similar stroke contrast, differential `< 0.3`, e.g., Swiss grotesk + mono) OR **High-Contrast Editorial Pairing** (differential `> 1.7`, e.g., high-contrast serif + neutral grotesk). Avoid muddy middle-ground clashes.
+   - **Aggressive Scale Hierarchy:** Maintain a minimum `3.0x–6.0x` size ratio between display headline and body/metadata.
+
+4. **Emotional Voice Alignment (Monotype / Neurons Neuroscience Research):**
+   - Typeface choice shifts positive audience response by up to **13%** and confidence by up to **12%**. Match voice intentionally:
+     - **Dynamic / Classic Serifs** → honesty, heritage, craft, editorial authority
+     - **Humanist Sans-Serifs** (calligraphic double-story `a`/`g`) → warmth, trust, sincerity, innovation
+     - **Geometric Sans-Serifs (Bold)** → clarity, reliability, architectural precision
+     - **Monospace** → terminal/code authenticity, technical specs (always enforce `font-variant-numeric: tabular-nums`)
+
+5. **Micro-Typography Hygiene:**
+   - Lock to an **8px baseline grid**, apply `text-wrap: balance` on multi-line headlines to prevent orphan words, tighten tracking on large display type (`-0.02em` to `-0.04em`), and widen tracking on small uppercase metadata (`+0.08em` to `+0.18em`).
+   - Always apply `font-variant-numeric: tabular-nums` on prices, hours, and dates, and avoid em dashes (`—`) in poster copy (use middots `·`, slashes `/`, or clean spacing).
+
+---
+
+## 2. Curated Commercial-Free Poster Pairing Table (Google Fonts + Fontshare)
+
+Production-ready pairings mapping real agency archetypes (Helvetica / Futura / Druk) to 100% free commercial-use web/print fonts:
+
+| Poster Domain / Style | Display (Hero) | Support / Metadata | Pairing Logic |
 | :--- | :--- | :--- | :--- |
-| **Japanese Culinary / Ramen / Izakaya / Tea** | `Shippori Mincho` (700–800) or `Zen Old Mincho` (700–900) for Kanji + `Cormorant Garamond` / `Cinzel` / `Shippori Mincho` for Latin | `Zen Kaku Gothic New` or `DM Sans` (400–500) | Refined calligraphic Mincho strokes harmonize Kanji and Latin without Western bakery quirkiness. |
-| **Modern Tokyo / Minimalist MUJI-Style Editorial** | `Zen Kaku Gothic New` (700–900) or `Noto Sans JP` (900) | `Inter` or `DM Sans` (400–500) | Clean, rational, architectural restraint (*Kanso* + *Ma*). |
-| **Fine Dining / Wine / Luxury / Fashion** | `Cormorant Garamond` (600–700) or `Bodoni Moda` (700–900) | `Plus Jakarta Sans` or `Inter` (400) | High-contrast Didone/editorial serifs evoke elegance and restraint. |
-| **Artisanal Bakery / Indie Cafe / Farmers Market** | `Fraunces` (700–900) or `Playfair Display` | `Plus Jakarta Sans` or `DM Sans` | Warm, soft-serif human craft—*only* for Western artisanal/warm indie brands. |
-| **Hardware / Architecture / Developer Conf** | `Space Grotesk` (700) or `Archivo` (800) | `JetBrains Mono` or `IBM Plex Mono` | Engineered precision; monospace is justified by technical specs and serial numbers. |
-| **Cinema / Nightlife / Concert / Club** | `Bebas Neue`, `Anton`, or `Oswald` (700) | `Inter` or `DM Sans` (500–600) | Tall, urgent condensed letterforms command attention from 10 feet away. |
-| **Streetwear / Punk Zine / Skate** | `Syne` (800) or `Archivo Black` | `Space Mono` | Raw, loud, unapologetic tension. |
-| **Art Gallery / Contemporary Exhibition** | `Instrument Serif` or `Neue Haas` / `Inter` (600–700 tight) | `Inter` (400–500) | Swiss museum neutrality lets the artwork breathe. |
+| **Swiss / Museum / Brutalist** | `Clash Grotesk` or `Archivo Black` | `Inter` or `IBM Plex Mono` | Low stroke-contrast harmony; razor-sharp distance legibility. |
+| **Editorial / Luxury / Gallery** | `Gloock` or `Bodoni Moda` | `Clash Grotesk` or `Inter` | High-contrast serif voice + neutral grotesk facts ("one diva"). |
+| **Tech / Hackathon / Terminal** | `Clash Display` or `Space Grotesk` | `JetBrains Mono` or `Space Mono` | Geometric precision + true monospaced `tabular-nums` specs. |
+| **Music / Tour / Streetwear** | `Special Gothic Expanded One` or `Bebas Neue` | `Satoshi` or `Special Gothic` | Extreme width/scale tension (mirrors the `Druk Wide + Condensed` triplet). |
+| **Food / Cafe / Warm Craft** | `Fraunces` or `Cormorant Garamond` | `Proza Libre` or `Work Sans` | Calligraphic humanist warmth + effortless menu/price scanning. |
+| **Zine / Indie / Experimental** | `Bricolage Grotesque` or `Cabinet Grotesk` | `Platypi` or `IBM Plex Mono` | High personality anchored by a disciplined structural support face. |
+| **Zero-Risk Editorial Classic** | `DM Serif Display` or `Libre Baskerville` | `Space Grotesk` or `Libre Franklin` | Matched optical proportions across print and digital. |
+
+*(For bilingual CJK + Latin posters such as Japanese ramen/izakaya/editorial, match stroke character: e.g., `Shippori Mincho` or `Zen Old Mincho` with `Cormorant Garamond` / `Zen Kaku Gothic New` / `DM Sans`.)*
 
 ---
 
-## 3. Common Font Mistakes (Anti-Slop Blacklist)
+## 3. Anti-Pairings & Common Font Mistakes (Reject Immediately)
 
-Reject your font choice immediately if it hits any of these traps:
-
-- **Quirky Soft Serif on Serious/Cultural Subjects:** Never use `Fraunces`, `Fredoka`, or bubbly display fonts on Japanese restaurants, luxury goods, fine dining, or architectural posters.
-- **Gratuitous Developer Monospace:** Do **not** slap `IBM Plex Mono` or `JetBrains Mono` onto restaurants, cafes, galleries, or fashion posters unless the concept is explicitly a receipt, industrial spec sheet, or tech event. Use a clean humanist/grotesk sans (`DM Sans`, `Inter`, `Zen Kaku Gothic New`) instead.
-- **Two Competing Display Fonts:** Never pair an expressive serif with a stylized geometric display sans (e.g., `Syne` + `Fraunces`). One font speaks loudly; the other stays invisible.
-- **Unmatched CJK + Latin Weights:** When combining Japanese (`Noto Serif JP` / `Shippori Mincho`) with English, match the serif-to-serif or sans-to-sans stroke character. Mixing a brush/Mincho kanji with a chunky rounded Latin font creates instant visual friction.
-- **Default System / Generic Fallbacks:** Never ship `Arial`, `Times New Roman`, or unstyled `Roboto` on a graphic poster.
+- **Two Competing Geometric Sans-Serifs:** Never pair two nearly identical sans-serifs (e.g., `Inter` + `Roboto` or `Space Grotesk` + `DM Sans`) or two loud display fonts (`Syne` + `Fraunces`).
+- **Quirky Soft Serifs on Serious/Industrial Subjects:** Never use `Fraunces`, `Fredoka`, or bubbly indie serifs on industrial, hardware, cybersecurity, Japanese fine dining, or architectural posters.
+- **Hairline Didone Serifs for Small Schedules/Facts:** Never set dates, times, venues, addresses, or body copy (`< 28px`) in `Bodoni Moda`, `Gloock`, `Playfair Display`, or `Cormorant Garamond`.
+- **Gratuitous Developer Monospace:** Do **not** slap `IBM Plex Mono` or `JetBrains Mono` onto restaurants, weddings, cafes, or luxury fashion unless the brief explicitly warrants a receipt, spec sheet, or tech/terminal theme.
+- **Default System Fallbacks:** Never ship unstyled `Arial`, `Times New Roman`, or `Roboto` on a finished poster.
 
 ---
 
-## 4. Micro-Typography Polish Checklist
+## 4. Senior Micro-Typography Polish
 
-- **All-Caps Small Labels (`12px–16px`):** Open tracking to `0.14em–0.22em` and use medium weight (`500–600`) so small uppercase stays crisp.
-- **Display Headlines (`96px+`):** Tighten `line-height` to `0.85–0.98`; use slight negative tracking (`-0.02em` to `-0.04em`) on grotesks, or slight positive tracking (`0.04em` to `0.12em`) on refined all-caps serifs (`Shippori Mincho`, `Cormorant Garamond`).
-- **Flush-Left Alignment:** Default to flush-left ragged-right anchored to a strict vertical gridline (Swiss Style) rather than centering every block by habit.
-- **Tabular Numerals:** Always apply `font-variant-numeric: tabular-nums` on prices (`¥1,180`, `₱420`), hours (`18:00 TO 02:00`), and dates.
-- **No Em Dashes (`—`):** Avoid em dashes in poster copy—use clean middots (`·`), slashes (`/`), or deliberate spatial hierarchy instead.
-
----
-
-## 5. Senior Micro-Typography, Baseline Grids, and Kinetic Systems
-
-### A. Modular Type Scale & 8px Baseline Rhythm
-Anchor margins, gutters, and typography onto a disciplined **8px spatial grid** with a `1.414×` (Augmented Fourth) or `1.618×` (Golden Ratio) modular scale:
-- **Monumental Display:** `160px–290px` (cropped, photo-masked, or 2.5D interlocked)
-- **Primary Section / Dish / Sub-Headline:** `38px–74px`
-- **Editorial Subtitle / Pull-Quote:** `24px–40px` (often italic serif contrast)
-- **Utility Metadata / Specs / Dates:** `11px–14px` (uppercase, tracked `0.14em–0.20em`, `tabular-nums`)
-
-### B. Rag Shaping & Orphan Prevention
-- Apply `text-wrap: balance;` on multi-line poster headlines and short editorial descriptions so lines break evenly rather than stranding a single orphan word on the final line.
-- For subheads and taglines, sculpt explicit `<br />` rhythm (`PRECISION<br />IN BRASS.`) so the typographic silhouette reinforces the poster's geometry.
-
-### C. Optical Margin Alignment (Hanging Edges)
-Large curved or diagonal capital glyphs (`O`, `C`, `G`, `A`, `V`, `M`, `T`) visually recede if their bounding box sits strictly flush with smaller body text below. Nudge oversized display blocks `-0.03em` to `-0.05em` left (`margin-left: -0.04em`) so their **optical** left edge aligns razor-straight with the gridline.
-
-### D. Variable & Kinetic Type Craft
-- **Variable Font Axes:** When using variable cuts (`Space Grotesk`, `Plus Jakarta Sans`, `Syne`, `Fraunces`), tune `font-variation-settings` (`"wght"`, `"opsz"`) for crisp large-scale optical contrast.
-- **Typographic Physicality:** Use SVG `<clipPath>` photo-masked letterforms (filling display type with real dish/material texture), split-column offset lockups (`MONO` flush-left / `LITH` right-refracted), or curved `<textPath>` seals (always reversing bottom-arc `sweep-flag="0"` so bottom text reads upright).
+- **Modular Scale (`8px` Grid):** Monumental display (`160px–290px`), section/subhead (`38px–74px`), subtitle (`24px–40px`), utility metadata (`11px–16px`, tracked `+0.08em` to `+0.18em`, `tabular-nums`).
+- **Optical Margin Alignment (Hanging Edges):** Nudge oversized curved/diagonal capitals (`O`, `C`, `G`, `A`, `V`, `M`, `T`) `-0.03em` to `-0.05em` left so their *optical* left edge aligns razor-straight with body text below.
+- **Manual Optical Tuning Above `96px`:** Tighten `line-height` to `0.85–0.98`, apply `font-kerning: normal; font-feature-settings: "kern" 1;`, and tune `letter-spacing` by eye (`-0.02em` to `-0.04em` on bold grotesks; `+0.04em` to `+0.12em` on refined all-caps serifs).
+- **Typographic Physicality:** Use `background-clip: text` / SVG `<clipPath>` masking or curved `<textPath>` (reversing bottom-arc `sweep-flag="0"` so text reads upright).

@@ -286,7 +286,14 @@ async function runAudit() {
           errors.push('Declared external webfont stylesheet loaded 0 webfonts.');
         }
         if (uniqueFonts.length > 2) {
-          warnings.push(\`Exceeds 2-font-family ceiling (\${uniqueFonts.length} loaded: \${uniqueFonts.join(', ')})\`);
+          const monoRe = /mono|code|courier|consolas/i;
+          const nonMono = uniqueFonts.filter((f) => !monoRe.test(f));
+          const superPrefix = uniqueFonts[0].split(/\s+/)[0];
+          const sameSuperfamily = uniqueFonts.every((f) => f.startsWith(superPrefix));
+          const allowedThird = uniqueFonts.length === 3 && (nonMono.length <= 2 || sameSuperfamily);
+          if (!allowedThird) {
+            warnings.push(\`Exceeds 2-font-family ceiling (\${uniqueFonts.length} loaded: \${uniqueFonts.join(', ')})\`);
+          }
         }
 
         // 3. Gather Visible Text Leaf Blocks — HTML AND visible SVG <text>
@@ -426,6 +433,13 @@ async function runAudit() {
         const missingTabular = textNodes.filter((n) => n.kind === 'html' && numRegex.test(n.text) && !n.tabular.includes('tabular-nums'));
         if (missingTabular.length) warnings.push(\`Numeric price/time without tabular-nums: "\${missingTabular[0].text}"\`);
 
+        // Distance Legibility Rule: warn if high-contrast hairline display serifs are used < 28px
+        const hairlineSerifRe = /bodoni moda|gloock|playfair display|cormorant garamond/i;
+        const smallHairlines = textNodes.filter((n) => n.fontSize > 0 && n.fontSize < 28 && hairlineSerifRe.test(n.fontFamily));
+        if (smallHairlines.length) {
+          warnings.push(\`High-contrast display serif used below 28px ("\${smallHairlines[0].text.slice(0, 24)}" at \${Math.round(smallHairlines[0].fontSize)}px) — use low/medium stroke contrast for secondary copy.\`);
+        }
+
         // Clipping / overflow outside #poster
         const clipped = [];
         for (const n of textNodes) {
@@ -451,6 +465,21 @@ async function runAudit() {
         }
 
         // Anti-AI-Slop: glowing circular status dot inline near header/location text
+        // Photoshop FX Stack Hygiene: conflicting color-grade filters + heavy grain overlays
+        const colorGradeFilters = Array.from(document.querySelectorAll('filter[data-fx-role="color-grade"]'));
+        if (colorGradeFilters.length > 1) {
+          const ids = colorGradeFilters.map((f) => f.id || '(unnamed)').join(', ');
+          warnings.push(\`Multiple color-grade FX filters stacked (\${colorGradeFilters.length}: \${ids}). Keep at most 1 Color Grade per poster.\`);
+        }
+        const grainOverlays = Array.from(poster.querySelectorAll('.layer-grain, .grain, [data-fx-role="grain"]'));
+        for (const g of grainOverlays) {
+          const gcs = getComputedStyle(g);
+          const gOp = parseFloat(gcs.opacity || '1');
+          if (gcs.display !== 'none' && gcs.visibility !== 'hidden' && gOp > 0.18) {
+            warnings.push(\`Heavy global grain/surface overlay (opacity \${gOp.toFixed(2)} > 0.18) may muddy copy and detail.\`);
+          }
+        }
+
         const allEls = Array.from(poster.querySelectorAll('*'));
         for (const el of allEls) {
           if (el.children.length > 0 || (el.textContent && el.textContent.trim())) continue;

@@ -18,7 +18,7 @@ Make clear, original, print- and screen-ready posters with one focal point, disc
 3. **Build on a clear visual structure**
    - One dominant focal point and one primary headline (clear 1-second reading order).
    - Explicit grid and generous margins / negative space (keep 30–45% quiet breathing room).
-   - **Two typefaces maximum.** Adjust headline tracking and leading by eye, use `tabular-nums` for prices/times/dates, and confirm webfonts actually loaded.
+   - **Two typefaces maximum ("One Diva Per Page").** Apply the Distance Legibility Rule (no hairline display serifs below `28px`), use `tabular-nums` for prices/times/dates, adjust headline tracking/leading by eye, and confirm webfonts actually loaded. See [references/typography-and-font-selection.md](./references/typography-and-font-selection.md) for the Google Fonts + Fontshare pairing table.
    - **Use supplied or licensed imagery** whenever code-drawn shapes would look like clip art. Never bake text or logos into generated/AI images; render all copy, prices, and logos in crisp HTML/CSS/SVG.
 
 4. **Load style guidance only when needed**
@@ -26,7 +26,8 @@ Make clear, original, print- and screen-ready posters with one focal point, disc
    - Domain playbooks: `references/playbooks/` (`music-events-and-cinema.md`, `food-and-beverage.md`, `culture-and-exhibitions.md`, `commercial-ads-and-product.md`, `kpop-zine-collage.md`)
    - Art direction & anti-slop rules: [references/art-direction-and-critique.md](./references/art-direction-and-critique.md)
    - Type pairing & color: [references/typography-and-font-selection.md](./references/typography-and-font-selection.md), [references/color-and-grading.md](./references/color-and-grading.md)
-   - Depth, texture & effects: [references/textures-filters-lighting.md](./references/textures-filters-lighting.md), [references/blur-and-distortion-fx.md](./references/blur-and-distortion-fx.md), [references/collage-and-zine-fx.md](./references/collage-and-zine-fx.md), [references/3d-typography-craft.md](./references/3d-typography-craft.md)
+   - Depth, texture & Photoshop FX (read only 1–2 category modules via the router): [references/photoshop-fx/INDEX.md](./references/photoshop-fx/INDEX.md) (69 presets across color/film grades, blur/optics, distort/refract, print/halftones/ASCII, lighting/shadows, layer styles, and physical substrates)
+   - Additional FX guides: [references/textures-filters-lighting.md](./references/textures-filters-lighting.md), [references/blur-and-distortion-fx.md](./references/blur-and-distortion-fx.md), [references/collage-and-zine-fx.md](./references/collage-and-zine-fx.md), [references/3d-typography-craft.md](./references/3d-typography-craft.md)
    - Production modes: [references/pipeline-architecture.md](./references/pipeline-architecture.md), [references/hybrid-ai-art-mode.md](./references/hybrid-ai-art-mode.md), [references/campaign-pack-architecture.md](./references/campaign-pack-architecture.md), [references/brand-kit-and-batch.md](./references/brand-kit-and-batch.md), [references/mockups-and-motion.md](./references/mockups-and-motion.md)
 
 5. **Strict quality gate (up to 3 rounds)**
