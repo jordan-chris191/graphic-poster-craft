@@ -12,6 +12,21 @@ Make clear, original, print- and screen-ready posters with one focal point, disc
 1. **Get the facts**
    Confirm purpose, audience, exact size (screen pixels or print dimensions), and required text. Ask *only* for what is missing. **Never invent dates, prices, venues, or handles.**
 
+1.5. **Clarify before generating (hard stop)**
+   Pause and clarify missing details, vague intent, and exact poster copy *before* writing poster HTML, running scripts, or invoking image generation (unless a Skip Condition applies). See [references/art-direction-and-critique.md](./references/art-direction-and-critique.md#04-clarification-gate-templates) for templates and the Ambiguity Translator.
+   - **One compact message, plain English only:** Ask **3–5 short, scannable questions** in a single message. Zero design jargon (never ask for font names, hex codes, kerning, grid ratios, blend modes, or SVG filters).
+   - **Ask only what is missing:**
+     1. *Exact copy & hard facts:* Confirm required text (headline, org/brand, date, time, venue, price, handle) and ask whether unmentioned details should be left off completely (no placeholders or invented facts).
+     2. *Visual concept check (2–3 quick-pick options):* When open-ended, pitch `A`, `B`, `C` in plain visual terms (main subject, mood, tactile feel) so the user can reply with one letter.
+     3. *Format & destination:* `A: 3:4 print/feed`, `B: 4:5 IG post`, `C: 9:16 Story/Reel`, `D: 16:9 banner`, `E: multi-format campaign pack`.
+     4. *Assets & colors:* Own photo/logo/product shot vs. created visuals, plus locked colors or strict "must avoid" elements.
+     5. *Ambiguous phrases:* Translate vague terms (*"more complex"*, *"make it pop"*, *"retro"*) into one quick either/or visual question.
+   - **Effortless replies:** Structure questions so shorthand works (e.g., `"B, Oct 24 @ CAS AVR, 3:4, no logo, green + black only"`).
+   - **Smart skip & fallback:**
+     - **Skip immediately** if exact copy, hero subject, color direction, and format are already stated—or if the user says `"just make it"`, `"no questions"`, `"surprise me"`, or `"skip"`.
+     - **Partial / "up to you" replies:** Treat unanswered items as approved for Senior Art Director judgment, state assumptions in 1–2 short lines, and proceed directly to Step 2.
+     - **Max one round** before building the first draft unless the user asks to brainstorm further.
+
 2. **Sketch three rough ideas, finish only one**
    Write three distinct 1–2 line concepts tailored to the subject. Reject any idea that would work just as well for a different subject. Finish only the strongest.
 
@@ -50,3 +65,8 @@ Make clear, original, print- and screen-ready posters with one focal point, disc
 
 - Starters: [resources/poster-template.html](./resources/poster-template.html), [resources/campaign-template.html](./resources/campaign-template.html)
 - Examples: `examples/01`–`05` (`01-filipino-food-menu.html`, `02-monolith-architecture-exhibition.html`, `03-pulse-live-tour.html`, `04-m3-analog-camera-ad.html`, `05-kuro-ramen-hybrid-campaign.html`)
+
+## Gotchas
+
+- **Guessing Missing Facts or Jumping Straight to Code:** Never fabricate dates, prices, venues, slogans, or QR codes—and never burn a full render on an under-specified brief before running the Step 1.5 Clarification Gate.
+- **Interrogating the Client:** Never send a wall of 8–10 questions, ask multiple back-to-back intake rounds, or ask non-designers for technical specs (fonts, grids, hex codes, LUTs, blend modes).
